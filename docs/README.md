@@ -12,7 +12,8 @@ I’m building three clusters with my friend to practice designing, operating, b
 
 ## Architecture diagram
 
-![Hybrid Kubernetes lab with two home sites connected to an AWS hub](diagrams/lab-overview.png)
+<img width="1201" height="845" alt="image" src="https://github.com/user-attachments/assets/c4b4119e-93f5-4711-9703-59bb09e66f2c" />
+
 
 This is our reference sketch. The [architecture review](00-architecture/README.md) records the deployment decisions, including the Windows Home hypervisor, the initial two Linux workers, and Calico VXLAN. The alert path uses Alertmanager and runbook links.
 
