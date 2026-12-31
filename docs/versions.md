@@ -1,0 +1,63 @@
+# Versions and compatibility
+
+Review baseline as of **2026-12-31**. These are proposed deployment pins sourced from upstream releases. They have not been installed together in this lab. **UNVERIFIED** identifies an unresolved version, compatibility claim, or operational result. Before provisioning, review relevant security advisories, capture package architecture and artifact digests, and pin Helm chart versions separately from image versions. Commit provider lock checksums and keep access credentials outside the repo. Changes to pins require rerunning the affected acceptance tests.
+
+## Hosts, networking, and IaC
+
+| Component | Pin or inventory | Official source and gate |
+|---|---|---|
+| Linux physical host | Fedora Workstation 43, inventory | Refresh the host support and update status before the next phase. KVM is confirmed by me. [Fedora releases](https://docs.fedoraproject.org/en-US/releases/) |
+| Windows physical host | Windows 11 Home Single Language, build 26300, inventory | Hyper-V role unavailable on Home. Exact installed update revision **UNVERIFIED**. [Microsoft Hyper-V](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/get-started/install-hyper-v) · [Windows releases](https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information) |
+| Windows hypervisor candidate | VirtualBox 7.2.24 | Coexistence with the active Windows hypervisor on this machine **UNVERIFIED**. [Release media](https://download.virtualbox.org/virtualbox/7.2.24/) · [User manual](https://download.virtualbox.org/virtualbox/7.2.24/UserManual.pdf) |
+| Linux gateway, kubeadm Linux nodes, and hub guest OS | Ubuntu Server 24.04 LTS, x86-64 | Exact ISO build, Lightsail blueprint ID, and package revisions **UNVERIFIED** until selected. [Ubuntu 24.04 LTS](https://releases.ubuntu.com/24.04/) · [Lightsail distributions](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html) |
+| WireGuard | Ubuntu Noble wireguard-tools 1.0.20210914-1ubuntu4 baseline | Record the selected guest kernel and check for a newer security revision before installation. [Ubuntu package](https://packages.ubuntu.com/noble/wireguard-tools) · [WireGuard installation](https://www.wireguard.com/install/) |
+| OpenTofu | 1.13.14 | [Release](https://github.com/opentofu/opentofu/releases/tag/v1.13.14) |
+| libvirt provider | 0.9.9 | Check the provider with the local libvirt and selected storage pool. [Release](https://github.com/dmacvicar/terraform-provider-libvirt/releases/tag/v0.9.9) |
+| AWS provider | 6.75.0 | [Release](https://github.com/hashicorp/terraform-provider-aws/releases/tag/v6.75.0) |
+| Ansible | ansible-core 2.22.1, ansible.windows 3.10.0 | Exact Python and WinRM dependency lock **UNVERIFIED**. [ansible-core](https://github.com/ansible/ansible/releases/tag/v2.22.1) · [Windows collection](https://github.com/ansible-collections/ansible.windows/releases/tag/3.10.0) · [WinRM](https://docs.ansible.com/projects/ansible/latest/os_guide/windows_winrm.html) |
+| Helm CLI | 4.3.3 | Render chosen charts in advance. Chart versions **UNVERIFIED** until the relevant phase. [Release](https://github.com/helm/helm/releases/tag/v4.3.3) |
+
+## Kubernetes, identity and workload
+
+| Component | Pin | Official source and gate |
+|---|---|---|
+| Talos and talosctl | 1.13.14, amd64 | Kubernetes 1.36 is supported. The release bundles Kubernetes 1.36.3, so explicitly set the selected 1.36.8 patch in the machine configuration and validate. [Release](https://github.com/siderolabs/talos/releases/tag/v1.13.14) · [Support matrix](https://docs.siderolabs.com/talos/v1.13/getting-started/support-matrix) |
+| Kubernetes, kubeadm, kubelet, kube-proxy and kubectl | 1.36.8 | Explicitly pin the intended Windows kubelet and kube-proxy builds and scripts before running them. [Kubernetes release series](https://kubernetes.io/releases/) · [Add a Windows worker](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/adding-windows-nodes/) |
+| Cilium, Hubble server, Relay and Cilium-managed proxy | 1.20.6 Cilium chart and chart-selected companion images | Kubernetes 1.36 in the vendor matrix. Pin exact companion digests during render. Hubble CLI version **UNVERIFIED**. [Cilium release](https://github.com/cilium/cilium/releases/tag/v1.20.6) · [Compatibility](https://docs.cilium.io/en/stable/network/kubernetes/compatibility/) |
+| Gateway API | 1.6.3 | Install the CRDs required by the Cilium guide and validate the selected GatewayClass. [Release](https://github.com/kubernetes-sigs/gateway-api/releases/tag/v1.6.3) · [Cilium Gateway API prerequisites](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/) |
+| Calico Open Source | 3.33.1, operator version from pinned chart or release manifest | Kubernetes 1.36 appears in the 3.33 requirements. Windows Server 2025 is listed for Windows networking. This single-Linux-worker HostProcess install remains **UNVERIFIED**. [Release](https://github.com/projectcalico/calico/releases/tag/v3.33.1) · [System requirements](https://docs.tigera.io/calico/latest/getting-started/kubernetes/requirements) · [Windows requirements](https://docs.tigera.io/calico/latest/getting-started/kubernetes/windows-calico/requirements) |
+| containerd for kubeadm nodes | 2.4.4 candidate | Verify Windows CRI, installer script, kubelet configuration, and HostProcess functionality as a tested combination. [Release](https://github.com/containerd/containerd/releases/tag/v2.4.4) · [Windows node installation](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/adding-windows-nodes/) |
+| k3s | 1.36.8+k3s1 | Bundled components listed in upstream release notes. Use embedded etcd for the capstone exercises. [Release notes](https://docs.k3s.io/release-notes/v1.36.X) |
+| AD DS, AD CS, SMB, Windows worker | Windows Server 2025, OS build family 26100 | Exact cumulative update and ISO digest **UNVERIFIED**. Pin a compatible Windows Server Core LTSC 2025 image by digest with the worker patch inventory. [Windows Server evaluation](https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2025) · [Windows container support](https://kubernetes.io/docs/concepts/windows/intro/) · [Compatibility](https://learn.microsoft.com/en-us/virtualization/windowscontainers/deploy-containers/version-compatibility) |
+| Admin guest | Windows 11 Enterprise evaluation | Exact approved release and evaluation ISO build **UNVERIFIED**. [Evaluation Center](https://www.microsoft.com/en-us/evalcenter/evaluate-windows-11-enterprise) |
+| gMSA admission webhook and credential spec tools | Exact versions and image digest **UNVERIFIED** | Use the official installation workflow and pin immutable sources after testing dry-run mutation and RBAC. gMSA is the network identity used by the Windows container; the process account is configured separately. [Kubernetes gMSA](https://kubernetes.io/docs/tasks/configure-pod-container/configure-gmsa/) · [Upstream components](https://github.com/kubernetes-sigs/windows-gmsa) · [Microsoft gMSA containers](https://learn.microsoft.com/en-us/virtualization/windowscontainers/manage-containers/gmsa-run-container) |
+| Argo CD | 3.6.7 | Argo CD lists Kubernetes 1.36 in its tested versions. Local plugin render and reconciliation remain **UNVERIFIED**. [Release](https://github.com/argoproj/argo-cd/releases/tag/v3.6.7) · [Installation](https://argo-cd.readthedocs.io/en/release-3.6/operator-manual/installation/) |
+| SOPS and age | SOPS 3.13.3 and age 1.4.0 | Verify that the generated recipient format works with the SOPS build and the plugin image before provisioning. [SOPS](https://github.com/getsops/sops/releases/tag/v3.13.3) · [age](https://github.com/FiloSottile/age/releases/tag/v1.4.0) |
+| Keycloak and PostgreSQL | Keycloak 26.8.4, PostgreSQL 17.12 | Use the same database major for initial orders database planning; deploy a distinct instance or isolate databases and credentials. [Keycloak release](https://github.com/keycloak/keycloak/releases/tag/26.8.4) · [Supported databases](https://www.keycloak.org/server/supported-configurations) · [PostgreSQL releases](https://www.postgresql.org/support/versioning/) |
+| Invoice app and load generator | .NET 10.0.16 LTS, SDK 10.0.405, k6 2.4.0 | The exact working Windows base image and its digest are **UNVERIFIED** until the workload phase. [Microsoft .NET 10 downloads](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) · [k6 release](https://github.com/grafana/k6/releases/tag/v2.4.0) |
+
+## Telemetry, policy and recovery
+
+| Component | Pin | Official source and gate |
+|---|---|---|
+| Grafana Alloy | 1.23.0 | Validate disk-backed Prometheus remote-write WAL retention. [Release](https://github.com/grafana/alloy/releases/tag/v1.23.0) · [WAL documentation](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.remote_write/) |
+| OpenTelemetry Collector Contrib | 0.167.0 | Validate Windows Event Log and file checkpoint support and persistence of the shipping queue on both OSes. SDK packages pinned in workload phase. [Release](https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.167.0) · [Collector resiliency](https://opentelemetry.io/docs/collector/resiliency/) |
+| Grafana Mimir | 3.2.8 | Classic architecture, monolithic. [Release](https://github.com/grafana/mimir/releases/tag/mimir-3.2.8) · [Architecture](https://grafana.com/docs/mimir/latest/get-started/about-grafana-mimir-architecture/) |
+| Grafana Loki | 3.7.11 | Monolithic. Verify structured metadata and native OTLP log ingestion. [Release](https://github.com/grafana/loki/releases/tag/v3.7.11) · [OTLP ingestion](https://grafana.com/docs/loki/latest/send-data/otel/) |
+| Grafana Tempo | 3.1.2 | Monolithic. Validate persistent WAL and S3 block storage. [Release](https://github.com/grafana/tempo/releases/tag/v3.1.2) · [Architecture](https://grafana.com/docs/tempo/latest/reference-tempo-architecture/about-tempo-architecture/) |
+| Grafana | 13.4.1 | Pin dashboard revisions in Git and test OIDC role mapping. [Release](https://github.com/grafana/grafana/releases/tag/v13.4.1) |
+| Alertmanager | 0.35.1 | Verify receipt of Mimir ruler alerts and end-to-end external heartbeat delivery. [Release](https://github.com/prometheus/alertmanager/releases/tag/v0.35.1) |
+| Sysmon | 15.22 candidate | Verify the binary’s actual file version and signed publisher before deploying. [Microsoft Sysinternals](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) |
+| Kyverno | 1.20.0 | Test the admission release against Kubernetes 1.36 and verify signature policy before enforcing. [Release](https://github.com/kyverno/kyverno/releases/tag/v1.20.0) · [Support guidance](https://kyverno.io/docs/installation/releases/) |
+| Tetragon | 1.8.0 | Validate kernel and Talos installation prerequisites. [Release](https://github.com/cilium/tetragon/releases/tag/v1.8.0) · [Installation](https://tetragon.io/docs/installation/) |
+| Cosign | 3.1.7 | Verify our signed digests in the registry and test Kyverno policy against the chosen signing format. [Release](https://github.com/sigstore/cosign/releases/tag/v3.1.7) |
+| Velero and AWS plugin | Velero 1.19.0, AWS plugin 1.15.x | Upstream pairs these release lines. Exact plugin patch and Linux volume backup method are **UNVERIFIED**. AD and Windows data have their own backup workflows. [Velero](https://github.com/velero-io/velero/releases/tag/v1.19.0) · [AWS plugin](https://github.com/velero-io/velero-plugin-for-aws) |
+| Amazon S3 and Healthchecks.io | Hosted services | Record region, storage settings, IAM scopes, and heartbeat plan instead of binary versions. [S3 documentation](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) · [Healthchecks.io](https://healthchecks.io/docs/) |
+
+## Freeze gates
+
+1. Record the host and hypervisor build and verify the actual Windows VM network and disk setup.
+2. Record the Windows worker’s full OS build and the invoice base image’s digest and build. Verify container start, HostProcess, CNI, credential spec admission, and authenticated SMB over Kerberos. Keep a known-good image digest for rollback.
+3. Verify the precise package, chart, and image versions for the three distributions. If a release is outside any official tested matrix, hold that component until we document a supported choice or prove the candidate in the lab.
+4. Run the hub’s concurrent load and replay test on the selected AWS bundle. Record observed resources, duration and billed rate.
+5. Check major and minor support windows before settling any long-lived pin. Requalify after a Windows cumulative update or Kubernetes minor upgrade.
