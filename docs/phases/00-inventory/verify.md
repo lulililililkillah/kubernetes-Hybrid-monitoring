@@ -23,20 +23,25 @@ Expect the chosen pool to be reachable and its storage to be accounted for. Comp
 
 ## Windows host and disposable guests
 
-On the **physical Windows host**, as the **Windows lead’s normal interactive user who created the VMs**, run in Windows PowerShell. Keep both test guests running for the check.
+### 1. Physical Windows machine
+
+Keep both VM windows running. On your **physical Windows machine**, open Windows PowerShell from Start as the **Windows user who created the VMs** and paste the block below.
 
 ```powershell
-$VBoxManage = Join-Path $env:ProgramFiles 'Oracle\VirtualBox\VBoxManage.exe'
+$VBoxManage = 'C:\Program Files\Oracle\VirtualBox\VBoxManage.exe'
 & $VBoxManage --version
 & $VBoxManage list runningvms
 ```
 
-Expect the approved VirtualBox build and both guest names. If we chose a custom install directory, use the full path to its `VBoxManage.exe`. Match each guest’s internal adapter MAC address from VirtualBox Manager to its interface inside the guest before assigning any address.
+Expect version `7.2.24` and both names, `lab-test-linux` and `lab-test-windows`. If you installed VirtualBox elsewhere, change the first line to the full path of your copy of `VBoxManage.exe`.
 
-On the **disposable Ubuntu guest**, as the **installer-created user with sudo access**, enter the internal adapter’s interface name when prompted. These addresses are reserved for this disposable test. Only use the committed Windows LAN prefix after the route review passes.
+### 2. Ubuntu VM
+
+Click the **lab-test-linux** VM window and sign in as **the Ubuntu user you created during installation**. Run `ip -br link`. Find the row whose MAC address matches the Adapter 2 MAC address you wrote down in [the VM setup](tasks-B.md#3-create-and-boot-the-ubuntu-test-vm). For example, `080027AABBCC` in VirtualBox appears as `08:00:27:aa:bb:cc` in Ubuntu. The first column of that row is the interface name.
+
+After we clear the route review, paste this block and enter that interface name when prompted. For sudo, use the password for your Ubuntu user.
 
 ```bash
-ip -br link
 read -r -p 'Internal-network interface name: ' lab_iface
 sudo ip link set dev "$lab_iface" up
 sudo ip address add 10.20.0.253/24 dev "$lab_iface"
@@ -45,11 +50,17 @@ ip -br -4 address show dev "$lab_iface"
 
 Expect `10.20.0.253/24` on the internal adapter. On a retry after a reboot, the temporary Linux address has to be reapplied. [ip address](https://manpages.ubuntu.com/manpages/noble/en/man8/ip-address.8.html)
 
-On the **disposable Windows Server guest**, run Windows PowerShell as the **guest’s local administrator**. Enter the name of the internal adapter identified by its MAC address. Leave the NAT adapter’s settings alone.
+### 3. Windows Server VM
+
+Click the **lab-test-windows** VM window, sign in as the **guest’s local Administrator**, and open **Windows PowerShell → Run as administrator** from Start inside that guest. Paste the first command below and find the row with the MAC address you wrote down for this VM’s Adapter 2. Windows shows MAC addresses with hyphens. Copy that row’s **Name** so you can enter it at the prompt in the next block.
 
 ```powershell
 Get-NetAdapter | Format-Table Name, MacAddress, Status
+```
 
+Paste this block and enter the copied adapter name. It sets the address on the internal adapter.
+
+```powershell
 $LabAdapter = Read-Host 'Internal-network adapter name'
 New-NetIPAddress -InterfaceAlias $LabAdapter -IPAddress '10.20.0.254' -PrefixLength 24
 Test-NetConnection -ComputerName '10.20.0.253' -InformationLevel Detailed
