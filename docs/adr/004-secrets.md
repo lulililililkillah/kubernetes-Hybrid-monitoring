@@ -2,7 +2,7 @@
 
 ## Context
 
-We need repeatable GitOps for three clusters and a recovery path that works without AD or the hub. Git may contain encrypted secret data and public metadata. Private keys and plaintext credentials live outside Git.
+The three clusters require repeatable GitOps and a recovery path that works during AD or hub outages. Git may contain encrypted secret data and public metadata. Private keys and plaintext credentials live outside Git.
 
 ## Options
 
@@ -14,4 +14,4 @@ Use SOPS with age and a different recipient set for each cluster. Bootstrap each
 
 ## Consequences
 
-Anyone controlling the decrypting process can access the plaintext it needs. Restrict repository access, plugin execution and log output, review Argo CD API and cache exposure, and prohibit secret output from verification evidence. Rehearse recipient rotation and restore into an isolated cluster before relying on the backup. Vault is a stretch exercise if we want to learn lease and unseal operations.
+Anyone controlling the decrypting process can access the plaintext it needs. Restrict repository access, plugin execution and log output, review Argo CD API and cache exposure, and prohibit secret output from verification evidence. Rehearse recipient rotation and restore into an isolated cluster before relying on the backup. A stretch exercise covers Vault lease and unseal operations.

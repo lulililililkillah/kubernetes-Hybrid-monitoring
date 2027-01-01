@@ -1,6 +1,6 @@
 # Hybrid Kubernetes lab
 
-I’m building three clusters with my friend to practice designing, operating, breaking, and recovering a distributed platform. I lead the Linux lab and my friend leads the Windows lab. We share the AWS hub and verify each other’s work.
+This lab covers the design, operation, testing, and recovery of a distributed Kubernetes platform. The Linux lead owns the KVM site. The Windows lead owns the VMware Workstation Pro site and Active Directory. Both leads operate the AWS hub and verify each other’s work.
 
 - [Architecture and review decisions](00-architecture/README.md)
 - [Network, addresses, and firewall](00-architecture/network.md)
@@ -15,19 +15,19 @@ I’m building three clusters with my friend to practice designing, operating, b
 <img width="1201" height="845" alt="image" src="https://github.com/user-attachments/assets/c4b4119e-93f5-4711-9703-59bb09e66f2c" />
 
 
-This is our reference sketch. The [architecture review](00-architecture/README.md) records the deployment decisions, including the Windows Home hypervisor, the initial two Linux workers, and Calico VXLAN. The alert path uses Alertmanager and runbook links.
+The reference sketch predates the VMware Workstation Pro decision. The [current architecture](00-architecture/README.md) lists the deployment choices, including VMware for the Windows host, two initial Linux workers, and Calico VXLAN.
 
 ## Start here
 
 - [Windows lead’s first tasks](phases/00-inventory/tasks-B.md) start on the physical Windows host with a copy-paste PowerShell inventory.
 - [Linux lead’s first tasks](phases/00-inventory/tasks-A.md) start with libvirt storage, routes, and the AWS estimate.
 
-## How we work
+## Lab workflow
 
-1. Read the phase goals and agree on the integration test. Each of us makes our own design choices before opening any hints.
-2. Work in parallel where possible. Use the hints in order and keep solutions closed until both of us have attempted the exercise. Use the plumbing instructions directly.
-3. At integration, each of us runs the other’s verification steps from the stated machine and account. Record expected and actual behavior, timings, recovery evidence, and any deviations. Use synthetic data and redact operational credentials and tokens.
-4. Commit source, configuration, and sanitized evidence. Track design changes in a decision record. After phase 09, swap drivers for phase 11. My friend drives the Linux restore and I drive the Windows restore under their review.
+1. Read the phase goals and agree on the integration test. Each lead makes design choices before opening the hints.
+2. Work in parallel where possible. Use the hints in order and keep solutions closed until both leads have attempted the exercise. Use the plumbing instructions directly.
+3. At integration, each lead runs the other lead’s verification steps from the stated machine and account. Record expected and actual behavior, timings, recovery evidence, and any deviations. Use synthetic data and redact operational credentials and tokens.
+4. Commit source, configuration, and sanitized evidence. Track design changes in a decision record. After phase 09, swap drivers for phase 11. The Windows lead drives the Linux restore, and the Linux lead drives the Windows restore. Each reviews the other’s work.
 5. During incidents, the breaker reads the injection steps and the responder reads the symptoms. The breaker records the injection time and keeps the solution closed until the debrief.
 
 ## Progress
@@ -49,10 +49,10 @@ This is our reference sketch. The [architecture review](00-architecture/README.m
 | 12 | Chaos and game days | Planned |
 | 13 | Capstone | Planned |
 
-We’ll review the architecture and phase 00 tasks together before writing more phases. We’ll review each subsequent batch of two or three phases. Runbooks, game days, journal templates, and the glossary follow in later batches. We’ll audit the finished tree for broken links, inconsistent addresses or versions, and missing command-based acceptance tests.
+Both leads review the architecture and Phase 00 before proceeding. Later reviews cover two or three phases at a time. Runbooks, game days, journal templates, and the glossary follow in later batches. The final audit checks links, addresses, versions, and command-based acceptance tests.
 
 ## Capstone
 
 Rebuild the Linux cluster after destroying its guest disks, using Git, offline recovery keys, and verified backups. Start the clock when the breaker declares the destruction. Proposed targets are **RTO ≤ 120 minutes** for working shop transactions and cross-site tracing, and **RPO ≤ 30 minutes** for acknowledged orders, supported by evidence from a synthetic transaction ledger outside the destroyed cluster. Git stores desired state. Application data, cluster state, and credentials needed for recovery each have their own restore path.
 
-Run 24 hours of load after the restore. One of us injects a surprise site outage during the run. Record the expected degraded service, first detection, recovery, any duplicate or missing invoice, and telemetry replay evidence. Write a postmortem and link the evidence for both recovery objectives. Treat intentional hub shutdowns during earlier build sessions separately from this continuous test.
+Run 24 hours of load after the restore. The breaker injects a surprise site outage during the run. Record the expected degraded service, first detection, recovery, any duplicate or missing invoice, and telemetry replay evidence. Write a postmortem and link the evidence for both recovery objectives. Treat intentional hub shutdowns during earlier build sessions separately from this continuous test.

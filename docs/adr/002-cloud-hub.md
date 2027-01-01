@@ -2,7 +2,7 @@
 
 ## Context
 
-I have a **$70 AWS budget**. I’m treating it as a total cap until a billing period is confirmed, with no credit assumption. The original under-$20/month target still guides routine operation. The full hub is a single point of failure and its fit depends on measured concurrent load and replay.
+The plan treats the **$70 AWS budget** as a project cap and assumes standard pricing. The original under-$20/month target still guides routine operation. The full hub is a single point of failure and its fit depends on measured concurrent load and replay.
 
 ## Options
 
@@ -11,13 +11,13 @@ I have a **$70 AWS budget**. I’m treating it as a total cap until a billing pe
 | AWS Lightsail | Public IPv4 Linux general-purpose bundles list $12/month for 2 GB, $44 for 8 GB with 2 vCPU and 160 GB SSD, and $84 for 16 GB with 4 vCPU and 320 GB SSD | 2 GB is a WireGuard-only interim footprint. 8 GB is the first full-stack test. [AWS pricing](https://aws.amazon.com/lightsail/pricing/) |
 | AWS EC2 | On-Demand compute, public IPv4 and EBS have separate rates. Public IPv4 is $0.005/hour. | Consider EC2 if stopping compute between sessions with durable EBS is more economical in the chosen region. Compute pricing for the final region and instance is **UNVERIFIED**. [Compute](https://aws.amazon.com/ec2/pricing/on-demand/) · [IPv4](https://aws.amazon.com/vpc/pricing/) · [EBS](https://aws.amazon.com/ebs/pricing/) |
 | Oracle Cloud | Oracle currently documents Always Free Ampere A1 at 2 OCPUs and 12 GB total, with 200 GB free block storage shared across instances | ARM requires the chosen hub images to publish arm64 variants. Capacity and account eligibility need checks. The June 2026 change date is **UNVERIFIED** against a dated first-party notice. [Oracle Always Free limits](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) |
-| Akamai Cloud | Shared CPU 8 GB listed at $48/month, 4 vCPU, 160 GB disk and 5 TB transfer on the published plan | Above the original always-on target, and our lab will use AWS. [Akamai pricing](https://www.akamai.com/cloud/pricing/cpu) |
+| Akamai Cloud | Shared CPU 8 GB listed at $48/month, 4 vCPU, 160 GB disk and 5 TB transfer on the published plan | Above the original always-on target, and the lab uses AWS. [Akamai pricing](https://www.akamai.com/cloud/pricing/cpu) |
 
 ## Choice
 
 Use one Linux x86-64 Lightsail VM, secured with AWS identity and a scoped private management path. Keep S3 independent from the VM in the same selected region. Start the full stack on 8 GB during scheduled integration windows. Select the region after measuring paths from both sites, then verify the bundle and actual hourly rate. Allow a planned 16 GB session if the 8 GB capacity test fails. No second live hub is required for this design.
 
-Use monolithic Mimir with classic storage, monolithic Loki, and monolithic Tempo. Keep service replicas and retention appropriate to one host. Run one Keycloak instance and a small PostgreSQL database. Isolate Alertmanager as the one endpoint used for notification routing. Implement the k3s server with embedded etcd for snapshot/recovery practice. Keep object backends in separate S3 buckets or scoped prefixes. Provide S3 access with separate narrowly scoped credentials stored outside Git and rotate them. Validate actual ARM image manifests if we switch to an ARM bundle or provider. [Mimir architecture](https://grafana.com/docs/mimir/latest/get-started/about-grafana-mimir-architecture/) · [Loki deployment modes](https://grafana.com/docs/loki/latest/get-started/deployment-modes/) · [Tempo architecture](https://grafana.com/docs/tempo/latest/reference-tempo-architecture/about-tempo-architecture/) · [K3s etcd backups](https://docs.k3s.io/cli/etcd-snapshot)
+Use monolithic Mimir with classic storage, monolithic Loki, and monolithic Tempo. Keep service replicas and retention appropriate to one host. Run one Keycloak instance and a small PostgreSQL database. Isolate Alertmanager as the one endpoint used for notification routing. Implement the k3s server with embedded etcd for snapshot/recovery practice. Keep object backends in separate S3 buckets or scoped prefixes. Provide S3 access with separate narrowly scoped credentials stored outside Git and rotate them. Validate actual ARM image manifests before switching to an ARM bundle or provider. [Mimir architecture](https://grafana.com/docs/mimir/latest/get-started/about-grafana-mimir-architecture/) · [Loki deployment modes](https://grafana.com/docs/loki/latest/get-started/deployment-modes/) · [Tempo architecture](https://grafana.com/docs/tempo/latest/reference-tempo-architecture/about-tempo-architecture/) · [K3s etcd backups](https://docs.k3s.io/cli/etcd-snapshot)
 
 ## Consequences
 

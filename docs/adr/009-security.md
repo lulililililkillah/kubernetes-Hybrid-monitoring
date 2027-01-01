@@ -2,7 +2,7 @@
 
 ## Context
 
-We need consistent admission and meaningful security telemetry across two operating systems. CNI system components and Linux runtime instrumentation require privileges we can isolate.
+The lab requires consistent admission and security telemetry across two operating systems. CNI system components and Linux runtime instrumentation need isolated privileges.
 
 ## Options
 

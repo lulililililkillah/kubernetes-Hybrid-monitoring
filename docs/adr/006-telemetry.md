@@ -2,7 +2,7 @@
 
 ## Context
 
-We need node and app signals, Linux and Windows events, audit logs, and one distributed trace. Home NAT and hub restarts interrupt delivery. Buffers must work across a tunnel outage and local collector restart.
+The lab collects node and app signals, Linux and Windows events, audit logs, and distributed traces. Home NAT and hub restarts interrupt delivery. Buffers must work across a tunnel outage and local collector restart.
 
 ## Options
 

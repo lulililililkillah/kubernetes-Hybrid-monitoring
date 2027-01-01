@@ -6,10 +6,10 @@ Review baseline as of **2026-12-31**. These are proposed deployment pins sourced
 
 | Component | Pin or inventory | Official source and gate |
 |---|---|---|
-| Linux physical host | Fedora Workstation 43, inventory | Refresh the host support and update status before the next phase. KVM is confirmed by me. [Fedora releases](https://docs.fedoraproject.org/en-US/releases/) |
+| Linux physical host | Fedora Workstation 43, inventory | Refresh the host support and update status before the next phase. The Linux lead confirmed KVM operation. [Fedora releases](https://docs.fedoraproject.org/en-US/releases/) |
 | Windows physical host | Windows 11 Home Single Language, build 26300, inventory | Hyper-V role unavailable on Home. Exact installed update revision **UNVERIFIED**. [Microsoft Hyper-V](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/get-started/install-hyper-v) · [Windows releases](https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information) |
-| Windows hypervisor candidate | VirtualBox 7.2.24 | Coexistence with the active Windows hypervisor on this machine **UNVERIFIED**. [Release media](https://download.virtualbox.org/virtualbox/7.2.24/) · [User manual](https://download.virtualbox.org/virtualbox/7.2.24/UserManual.pdf) |
-| Linux gateway, kubeadm Linux nodes, and hub guest OS | Ubuntu Server 24.04 LTS, x86-64 | Exact ISO build, Lightsail blueprint ID, and package revisions **UNVERIFIED** until selected. [Ubuntu 24.04 LTS](https://releases.ubuntu.com/24.04/) · [Lightsail distributions](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html) |
+| Windows hypervisor | VMware Workstation Pro 26H2 (26.5.0, build 25993741) | Installation and concurrent guest operation on the physical Windows host are **UNVERIFIED**. [Broadcom release announcement](https://community.broadcom.com/vmware-cloud-foundation/communities/communityhomeblogs?CommunityKey=fb707ac3-9412-4fad-b7af-018f5da56d9f) · [Downloads](https://support.broadcom.com/group/ecx/productdownloads?freeDownloads=true&subfamily=VMware+Workstation+Pro) |
+| Linux gateway, kubeadm Linux nodes, and hub guest OS | Ubuntu Server 24.04 LTS, x86-64 | The Phase 00 test guest uses the Ubuntu Server 24.04.5 AMD64 ISO. Permanent guest package revisions and the Lightsail blueprint ID are **UNVERIFIED** until selected. [Ubuntu 24.04 LTS](https://releases.ubuntu.com/24.04/) · [Lightsail distributions](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html) |
 | WireGuard | Ubuntu Noble wireguard-tools 1.0.20210914-1ubuntu4 baseline | Record the selected guest kernel and check for a newer security revision before installation. [Ubuntu package](https://packages.ubuntu.com/noble/wireguard-tools) · [WireGuard installation](https://www.wireguard.com/install/) |
 | OpenTofu | 1.13.14 | [Release](https://github.com/opentofu/opentofu/releases/tag/v1.13.14) |
 | libvirt provider | 0.9.9 | Check the provider with the local libvirt and selected storage pool. [Release](https://github.com/dmacvicar/terraform-provider-libvirt/releases/tag/v0.9.9) |
@@ -50,7 +50,7 @@ Review baseline as of **2026-12-31**. These are proposed deployment pins sourced
 | Sysmon | 15.22 candidate | Verify the binary’s actual file version and signed publisher before deploying. [Microsoft Sysinternals](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) |
 | Kyverno | 1.20.0 | Test the admission release against Kubernetes 1.36 and verify signature policy before enforcing. [Release](https://github.com/kyverno/kyverno/releases/tag/v1.20.0) · [Support guidance](https://kyverno.io/docs/installation/releases/) |
 | Tetragon | 1.8.0 | Validate kernel and Talos installation prerequisites. [Release](https://github.com/cilium/tetragon/releases/tag/v1.8.0) · [Installation](https://tetragon.io/docs/installation/) |
-| Cosign | 3.1.7 | Verify our signed digests in the registry and test Kyverno policy against the chosen signing format. [Release](https://github.com/sigstore/cosign/releases/tag/v3.1.7) |
+| Cosign | 3.1.7 | Verify the lab’s signed digests in the registry and test Kyverno policy against the chosen signing format. [Release](https://github.com/sigstore/cosign/releases/tag/v3.1.7) |
 | Velero and AWS plugin | Velero 1.19.0, AWS plugin 1.15.x | Upstream pairs these release lines. Exact plugin patch and Linux volume backup method are **UNVERIFIED**. AD and Windows data have their own backup workflows. [Velero](https://github.com/velero-io/velero/releases/tag/v1.19.0) · [AWS plugin](https://github.com/velero-io/velero-plugin-for-aws) |
 | Amazon S3 and Healthchecks.io | Hosted services | Record region, storage settings, IAM scopes, and heartbeat plan instead of binary versions. [S3 documentation](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) · [Healthchecks.io](https://healthchecks.io/docs/) |
 
@@ -58,6 +58,6 @@ Review baseline as of **2026-12-31**. These are proposed deployment pins sourced
 
 1. Record the host and hypervisor build and verify the actual Windows VM network and disk setup.
 2. Record the Windows worker’s full OS build and the invoice base image’s digest and build. Verify container start, HostProcess, CNI, credential spec admission, and authenticated SMB over Kerberos. Keep a known-good image digest for rollback.
-3. Verify the precise package, chart, and image versions for the three distributions. If a release is outside any official tested matrix, hold that component until we document a supported choice or prove the candidate in the lab.
+3. Verify the precise package, chart, and image versions for the three distributions. If a release is outside any official tested matrix, hold that component until the leads document a supported choice or prove the candidate in the lab.
 4. Run the hub’s concurrent load and replay test on the selected AWS bundle. Record observed resources, duration and billed rate.
 5. Check major and minor support windows before settling any long-lived pin. Requalify after a Windows cumulative update or Kubernetes minor upgrade.

@@ -2,7 +2,7 @@
 
 ## Linux host
 
-Run on the **physical Linux host**, as **the Linux lead’s regular user with system libvirt access**.
+Run the block on the **physical Linux host**, as the **Linux lead’s regular user with system libvirt access**.
 
 ```bash
 virsh -c qemu:///system pool-list --all --details
@@ -10,7 +10,7 @@ virsh -c qemu:///system net-list --all
 ip -4 route show table all
 ```
 
-Replace the input paths with the pool details you observed. The first command prints the selected pool configuration, including the target path for a directory-backed pool. The second command reports usable filesystem capacity.
+Enter the selected pool name and its existing directory or mount when prompted. The first command prints the pool configuration, including the target path for a directory-backed pool. The second reports free space on its filesystem.
 
 ```bash
 read -r -p 'libvirt pool name: ' pool
@@ -19,56 +19,63 @@ read -r -p 'Existing pool directory or its mount: ' pool_path
 df -hT -- "$pool_path"
 ```
 
-Expect the chosen pool to be reachable and its storage to be accounted for. Compare the route prefixes and existing libvirt networks with the [proposed CIDRs](../../00-architecture/network.md). [virsh reference](https://libvirt.org/manpages/virsh.html)
+Confirm the pool is reachable and record the real storage path and available space. Compare the routes and existing libvirt networks with the [proposed CIDRs](../../00-architecture/network.md). [virsh reference](https://libvirt.org/manpages/virsh.html)
 
 ## Windows host and disposable guests
 
-### 1. Physical Windows machine
+### 1. Physical Windows host
 
-Keep both VM windows running. On your **physical Windows machine**, open Windows PowerShell from Start as the **Windows user who created the VMs** and paste the block below.
-
-```powershell
-$VBoxManage = 'C:\Program Files\Oracle\VirtualBox\VBoxManage.exe'
-& $VBoxManage --version
-& $VBoxManage list runningvms
-```
-
-Expect version `7.2.24` and both names, `lab-test-linux` and `lab-test-windows`. If you installed VirtualBox elsewhere, change the first line to the full path of your copy of `VBoxManage.exe`.
+Open **VMware Workstation Pro** as the **Windows user who created the VMs**. In the library, confirm `lab-test-linux` and `lab-test-windows` are both powered on. Verify that adapter 1 is NAT and adapter 2 is on `lab-phase00` for both VMs. Keep both guests running through the remaining checks.
 
 ### 2. Ubuntu VM
 
-Click the **lab-test-linux** VM window and sign in as **the Ubuntu user you created during installation**. Run `ip -br link`. Find the row whose MAC address matches the Adapter 2 MAC address you wrote down in [the VM setup](tasks-B.md#3-create-and-boot-the-ubuntu-test-vm). For example, `080027AABBCC` in VirtualBox appears as `08:00:27:aa:bb:cc` in Ubuntu. The first column of that row is the interface name.
-
-After we clear the route review, paste this block and enter that interface name when prompted. For sudo, use the password for your Ubuntu user.
+On **lab-test-linux**, sign in as the **local user created during Ubuntu installation**. Run:
 
 ```bash
-read -r -p 'Internal-network interface name: ' lab_iface
+ip -br link
+```
+
+Identify the second adapter by matching its MAC address to the value recorded in Workstation. For example, `00:50:56:aa:bb:cc` in Ubuntu may appear without colons in the VMware UI. The first column of the matching row is the Linux interface name.
+
+After the subnet review passes, paste the following block. Enter the matching interface name when prompted. Expect `10.20.0.253/24` on that interface.
+
+```bash
+read -r -p 'LAN segment interface name: ' lab_iface
 sudo ip link set dev "$lab_iface" up
-sudo ip address add 10.20.0.253/24 dev "$lab_iface"
+sudo ip address replace 10.20.0.253/24 dev "$lab_iface"
 ip -br -4 address show dev "$lab_iface"
 ```
 
-Expect `10.20.0.253/24` on the internal adapter. On a retry after a reboot, the temporary Linux address has to be reapplied. [ip address](https://manpages.ubuntu.com/manpages/noble/en/man8/ip-address.8.html)
+Apply the temporary address again after an Ubuntu reboot. [Ubuntu ip-address reference](https://manpages.ubuntu.com/manpages/noble/en/man8/ip-address.8.html)
 
 ### 3. Windows Server VM
 
-Click the **lab-test-windows** VM window, sign in as the **guest’s local Administrator**, and open **Windows PowerShell → Run as administrator** from Start inside that guest. Paste the first command below and find the row with the MAC address you wrote down for this VM’s Adapter 2. Windows shows MAC addresses with hyphens. Copy that row’s **Name** so you can enter it at the prompt in the next block.
+On **lab-test-windows**, sign in as the **guest’s local Administrator**. Open **Windows PowerShell as administrator inside the guest**, then run:
 
 ```powershell
 Get-NetAdapter | Format-Table Name, MacAddress, Status
 ```
 
-Paste this block and enter the copied adapter name. It sets the address on the internal adapter.
+Match the second adapter’s MAC address from Workstation to the `MacAddress` column. Windows prints the address with hyphens. Enter the corresponding **Name** when prompted and leave the NAT adapter on automatic addressing.
 
 ```powershell
-$LabAdapter = Read-Host 'Internal-network adapter name'
-New-NetIPAddress -InterfaceAlias $LabAdapter -IPAddress '10.20.0.254' -PrefixLength 24
+$LabAdapter = Read-Host 'LAN segment adapter name'
+if (-not (Get-NetIPAddress -InterfaceAlias $LabAdapter -IPAddress '10.20.0.254' -ErrorAction SilentlyContinue)) {
+    New-NetIPAddress -InterfaceAlias $LabAdapter -IPAddress '10.20.0.254' -PrefixLength 24
+}
+Get-NetIPAddress -InterfaceAlias $LabAdapter -AddressFamily IPv4 |
+    Select-Object IPAddress, PrefixLength, AddressState
+```
+
+Expect `10.20.0.254` with prefix length `24`. Wait for the address state to become `Preferred` before running the following checks. If it shows `Tentative`, rerun the address display command after a few seconds.
+
+```powershell
 Test-NetConnection -ComputerName '10.20.0.253' -InformationLevel Detailed
 Test-NetConnection -ComputerName 'www.microsoft.com' -Port 443
 ```
 
-Expect the private probe to show `SourceAddress` as `10.20.0.254` and `PingSucceeded` as `True`. Expect the HTTPS probe to show `TcpTestSucceeded` as `True` using the NAT adapter. Leave the internal adapter without a default gateway. If retrying on the same VM, skip `New-NetIPAddress` once that address is assigned. [New-NetIPAddress](https://learn.microsoft.com/en-us/powershell/module/nettcpip/new-netipaddress) · [Test-NetConnection](https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection)
+The private probe passes when `SourceAddress` is `10.20.0.254` and `PingSucceeded` is `True`. The internet probe passes when `TcpTestSucceeded` is `True`. Leave the LAN segment adapter without a default gateway. [Get-NetIPAddress](https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netipaddress) · [New-NetIPAddress](https://learn.microsoft.com/en-us/powershell/module/nettcpip/new-netipaddress) · [Test-NetConnection](https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection)
 
 ## Joint sign-off
 
-Each lead records the other’s observed results. Record the proposed region and cost, Linux storage plan, Windows VM disk location, and subnet review outcome. Flag any unrun command or unresolved gate as **UNVERIFIED**, with the reason and who owns the next check.
+Record each test, the proposed region and cost, and the final storage and subnet review in the [inventory record](inventory-results.md). Both leads check the other lead’s evidence. Flag unrun checks as **UNVERIFIED**.

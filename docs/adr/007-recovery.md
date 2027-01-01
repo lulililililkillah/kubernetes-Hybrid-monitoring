@@ -2,7 +2,7 @@
 
 ## Context
 
-We need to rebuild the Linux cluster from Git and backups, restore application data, and recover AD, Windows data and hub state independently.
+The recovery plan covers a Linux cluster rebuild from Git and backups, application data restore, and independent recovery of AD, Windows data, and hub state.
 
 ## Options
 
@@ -14,4 +14,4 @@ Store signed or integrity-checked off-host backups in scoped S3 storage, with a 
 
 ## Consequences
 
-Proposed Linux RTO is 120 minutes and application RPO is 30 minutes. A successful backup job does not demonstrate either target. Choose one documented primary cluster restore sequence and avoid blindly applying overlapping etcd and Velero restores. In a fresh rebuild, reconcile Git and selectively restore state; rehearse etcd recovery separately and document when to use it. Measure loss against the external ledger and verify idempotency when a retried order finds an invoice written before the outage. Keep AD restore exercises isolated from the live domain until we have verified the recovery sequence.
+Proposed Linux RTO is 120 minutes and application RPO is 30 minutes. A successful backup job does not demonstrate either target. Choose one documented primary cluster restore sequence and avoid blindly applying overlapping etcd and Velero restores. In a fresh rebuild, reconcile Git and selectively restore state; rehearse etcd recovery separately and document when to use it. Measure loss against the external ledger and verify idempotency when a retried order finds an invoice written before the outage. Keep AD restore exercises isolated from the live domain until both leads verify the recovery sequence.

@@ -4,11 +4,11 @@
 
 | Host | CPU | RAM | Storage |
 |---|---|---|---|
-| My Linux host | Intel i7-8650U, 4 cores / 8 threads | 31 GiB usable, 23 GiB available when checked | 76 GiB free on the filesystem containing the default libvirt image directory |
-| My friend’s Windows host | Intel i7-12650H, 10 cores / 16 threads | 31.7 GiB | C: 11.3 GiB free, D: 507.2 GiB, E: 611.3 GiB |
+| Linux host | Intel i7-8650U, 4 cores / 8 threads | 31 GiB usable, 23 GiB available when checked | 76 GiB free on the filesystem containing the default libvirt image directory |
+| Windows host | Intel i7-12650H, 10 cores / 16 threads | 31.7 GiB | C: 11.3 GiB free, D: 507.2 GiB, E: 611.3 GiB |
 | AWS hub | Start with Lightsail Linux x86-64; check selected blueprint and bundle | Choose after the capacity test below | Root SSD for k3s and local working state; S3 for objects and backups |
 
-The Linux host reported Fedora Workstation 43. The sandbox blocked direct access to system libvirt, so I’m using my confirmation that KVM works and will verify the chosen storage pool in phase 00. The Windows host reported Windows 11 Home Single Language, build 26300, and an active hypervisor. D: is my provisional choice for VM files and E: for independent local staging if it is a separate physical disk. Off-host backups are required either way. Confirm drive type, physical disk layout and filesystem before provisioning. Keep large images and VM files off C:.
+The Linux host reported Fedora Workstation 43. KVM operation is confirmed by the Linux lead. Phase 00 verifies the active libvirt storage pool. The Windows host reported Windows 11 Home Single Language, build 26300, and an active hypervisor. Phase 00 uses `D:\Lab\VMs` for VMware guest files and `D:\Lab\ISO` for install media, subject to the disk check. E: can serve as independent local staging if it is a separate physical disk. Off-host backups are required either way. Confirm drive type, physical disk layout and filesystem before provisioning. Keep large images and VM files off C:.
 
 ## VM memory by tier
 
@@ -40,8 +40,8 @@ On Windows, exercise concurrent Windows image extraction, gMSA and SMB I/O, and 
 
 ## AWS budget
 
-I’m planning against **$70 total** and the original **under-$20 target for routine months**. See [the cloud ADR](../adr/002-cloud-hub.md) for the regional quote, alternatives, measured capacity gate, and spending allocations.
+The plan uses **$70 total** and an **under-$20 target for routine months**. See [the cloud ADR](../adr/002-cloud-hub.md) for the regional quote, alternatives, measured capacity gate, and spending allocations.
 
 ## Windows evaluation
 
-Windows Server 2025 evaluation lasts **180 days** and requires internet activation within **10 days** to avoid automatic shutdown. Windows 11 Enterprise evaluation is **90 days**. Start the server clocks when the AD and Windows worker prerequisites are ready, and start the workstation evaluation when we can use it. Include the SMB member VM in the Server evaluation schedule. Record installation, activation and expiry dates, rehearse AD recovery before expiration, and plan to rebuild or use valid licensed media for longer work. Keep the workstation disposable. [Windows Server evaluation](https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2025) · [Windows 11 Enterprise evaluation](https://www.microsoft.com/en-us/evalcenter/evaluate-windows-11-enterprise)
+Windows Server 2025 evaluation lasts **180 days** and requires internet activation within **10 days** to avoid automatic shutdown. Windows 11 Enterprise evaluation is **90 days**. Start the server clocks when the AD and Windows worker prerequisites are ready, and start the workstation evaluation when the admin workstation is needed. Include the SMB member VM in the Server evaluation schedule. Record installation, activation and expiry dates, rehearse AD recovery before expiration, and plan to rebuild or use valid licensed media for longer work. Keep the workstation disposable. [Windows Server evaluation](https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2025) · [Windows 11 Enterprise evaluation](https://www.microsoft.com/en-us/evalcenter/evaluate-windows-11-enterprise)

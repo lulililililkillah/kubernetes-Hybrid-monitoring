@@ -2,7 +2,7 @@
 
 ## Context
 
-Active Directory owns users and groups. We need consistent authorization across three Kubernetes APIs, Grafana and three Argo CD instances. AD and Keycloak sit on opposite ends of the tunnel.
+Active Directory owns users and groups. The lab requires consistent authorization across three Kubernetes APIs, Grafana and three Argo CD instances. AD and Keycloak sit on opposite ends of the tunnel.
 
 ## Options
 
@@ -14,4 +14,4 @@ Run Keycloak on the hub, read AD over LDAPS with certificate verification and a 
 
 ## Consequences
 
-New OIDC logins rely on the hub and usually AD. We’ll measure any cached authentication behavior and the maximum token lifetime. A loss of OIDC must leave local kubeconfig, local Argo CD, Grafana emergency access and console paths usable from their own locations. Prove group removal, negative RBAC checks, and emergency access in a disconnected exercise. gMSA and SMB use AD directly on the Windows LAN.
+New OIDC logins rely on the hub and usually AD. The identity checks measure cached authentication behavior and the maximum token lifetime. A loss of OIDC must leave local kubeconfig, local Argo CD, Grafana emergency access and console paths usable from their own locations. Prove group removal, negative RBAC checks, and emergency access in a disconnected exercise. gMSA and SMB use AD directly on the Windows LAN.

@@ -1,21 +1,20 @@
-# Windows lead — first session
+# Windows lead — Phase 00 setup
 
-I need you to check the Windows machine, then show that it can run two test VMs that can reach each other. Start with step 1 today. You can send me the inventory before downloading anything.
+The Windows lead checks the host, creates two test VMs in VMware Workstation Pro, and verifies private networking and outbound internet access. Record each result in the [Phase 00 inventory record](inventory-results.md).
 
-| What goes there | Full path on the physical Windows machine |
+## Paths on the physical Windows host
+
+| Item | Full path |
 |---|---|
-| Downloaded installers and ISO files | `D:\Lab\ISO` |
-| VirtualBox installer | `D:\Lab\ISO\VirtualBox-7.2.24-175303-Win.exe` |
+| VMware Workstation Pro 26H2 installer | `D:\Lab\ISO\VMware-Workstation-Full-26H2-25993741.exe` |
 | Ubuntu Server ISO | `D:\Lab\ISO\ubuntu-24.04.5-live-server-amd64.iso` |
-| Windows Server 2025 ISO, after renaming it locally | `D:\Lab\ISO\Windows-Server-2025-x64.iso` |
-| Ubuntu test VM folder | `D:\Lab\VMs\lab-test-linux` |
-| Windows Server test VM folder | `D:\Lab\VMs\lab-test-windows` |
-| VirtualBox command, for the default install location | `C:\Program Files\Oracle\VirtualBox\VBoxManage.exe` |
+| Windows Server 2025 ISO | `D:\Lab\ISO\Windows-Server-2025-x64.iso` |
+| Ubuntu test VM | `D:\Lab\VMs\lab-test-linux\lab-test-linux.vmx` |
+| Windows Server test VM | `D:\Lab\VMs\lab-test-windows\lab-test-windows.vmx` |
 
-## 1. Check the physical Windows machine
+## 1. Check storage and routes
 
-1. Click **Start**, type **Windows PowerShell**, right-click **Windows PowerShell**, and choose **Run as administrator**. Choose **Yes** if Windows asks for confirmation.
-2. Paste the whole block below. Press **Enter** if the last line is still waiting. These commands only read your machine’s configuration.
+On the **physical Windows host**, open **Start**, search for **Windows PowerShell**, right-click it, and select **Run as administrator**. Paste the block and press **Enter**.
 
 ```powershell
 Get-Volume -DriveLetter C,D,E |
@@ -29,63 +28,72 @@ Get-Partition -DriveLetter D,E |
 
 Get-NetRoute -AddressFamily IPv4 |
     Sort-Object DestinationPrefix, RouteMetric |
-    Select-Object DestinationPrefix, InterfaceAlias, NextHop |
+    Select-Object DestinationPrefix, InterfaceAlias |
     Format-Table -AutoSize
 ```
 
-3. Look for **Healthy** beside `D:` in the first table. In the second table, compare the `DiskNumber` for D and E. If the numbers match, both drives are on the same physical disk.
-4. Check the `DestinationPrefix` column against our [network plan](../../00-architecture/network.md). In particular, look for `10.20.0.0/24` or a wider home or VPN route that covers it, such as `10.0.0.0/8`. The ordinary `0.0.0.0/0` default route is expected. If you’re unsure about a prefix, send me that prefix and the adapter name so we can check it together.
-5. Send me the first two tables and any possible subnet conflicts. Keep the full routing table on your machine. If D: is missing or unhealthy, or a home/VPN route overlaps the planned range, pause here so we can agree on the correct disk or subnet.
+- Confirm D: is **Healthy**, writable, and still has space for the VMs. Compare the D: and E: disk numbers. Matching numbers mean both volumes are on the same disk.
+- Compare `DestinationPrefix` with the [planned lab subnets](../../00-architecture/network.md#address-assignments). A route such as `10.0.0.0/8` overlaps the Windows lab’s `10.20.0.0/24`. The default route `0.0.0.0/0` is expected. Record possible conflicts in the inventory record. If D: is unavailable or a route overlaps, resolve the disk or subnet before using the paths and IPs below.
 
-[Storage volume command](https://learn.microsoft.com/en-us/powershell/module/storage/get-volume) · [Disk partition command](https://learn.microsoft.com/en-us/powershell/module/storage/get-partition) · [Routing table command](https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netroute)
+[Windows storage commands](https://learn.microsoft.com/en-us/powershell/module/storage/get-volume) · [Disk numbers](https://learn.microsoft.com/en-us/powershell/module/storage/get-partition) · [IPv4 routes](https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netroute)
 
-## 2. Install VirtualBox and download Ubuntu
+## 2. Prepare the media and install VMware Workstation Pro
 
-1. In the same **administrator PowerShell on the physical Windows machine**, paste this block. Expect the two directories to appear on D:.
+1. In the same **administrator PowerShell on the physical host**, create the media and VM folders.
 
-```powershell
-New-Item -ItemType Directory -Force -Path 'D:\Lab\ISO', 'D:\Lab\VMs'
-Get-Item -LiteralPath 'D:\Lab\ISO', 'D:\Lab\VMs' | Select-Object FullName
-```
+   ```powershell
+   New-Item -ItemType Directory -Force -Path 'D:\Lab\ISO', 'D:\Lab\VMs'
+   Get-Item -LiteralPath 'D:\Lab\ISO', 'D:\Lab\VMs' | Select-Object FullName
+   ```
 
-2. On the physical Windows machine, download **VirtualBox-7.2.24-175303-Win.exe** from [Oracle’s release directory](https://download.virtualbox.org/virtualbox/7.2.24/) and **ubuntu-24.04.5-live-server-amd64.iso** from the [Ubuntu Server download page](https://releases.ubuntu.com/24.04/). Save both under `D:\Lab\ISO`. If the browser saves them to Downloads, cut the files from Downloads and paste them into that folder.
-3. Open File Explorer, paste `D:\Lab\ISO` in the address bar, and press **Enter**. Double-click the VirtualBox installer. Accept the default install location and finish the install. The network driver installation can briefly interrupt the host’s connection. Keep Windows security settings enabled. Open **Oracle VirtualBox Manager** from Start when the installer finishes. [Oracle installation and new VM guide](https://download.virtualbox.org/virtualbox/7.2.24/UserManual.pdf)
+   The output should show `D:\Lab\ISO` and `D:\Lab\VMs`.
+2. Sign in to the [Broadcom VMware Workstation downloads page](https://support.broadcom.com/group/ecx/productdownloads?freeDownloads=true&subfamily=VMware+Workstation+Pro). Select **VMware Workstation Pro 26H2 for Windows**, download build **25993741**, and save the installer as `D:\Lab\ISO\VMware-Workstation-Full-26H2-25993741.exe`. Download the [Ubuntu Server 24.04.5 AMD64 ISO](https://releases.ubuntu.com/24.04/) to the exact path in the table.
+3. In File Explorer, open `D:\Lab\ISO` and run the VMware installer. Accept the default installation location. Restart Windows if prompted, open **VMware Workstation Pro** from Start, and check **Help → About VMware Workstation**. Record **26H2 / 26.5.0, build 25993741**. If the installer is blocked, record the exact error and follow the [troubleshooting guide](troubleshooting.md).
 
-## 3. Create and boot the Ubuntu test VM
+[Broadcom 26H2 announcement and release notes](https://community.broadcom.com/vmware-cloud-foundation/communities/communityhomeblogs?CommunityKey=fb707ac3-9412-4fad-b7af-018f5da56d9f) · [Broadcom Windows installation guide](https://community.broadcom.com/vmware-cloud-foundation/blogs/jahnin-rajamoni/2026/12/01/installing-vmware-workstation-pro)
 
-1. In **VirtualBox Manager** on the physical Windows machine, click **New**. Enter `lab-test-linux` as the VM name, `D:\Lab\VMs` as the Machine Folder, and select `D:\Lab\ISO\ubuntu-24.04.5-live-server-amd64.iso` as the ISO Image. Use the detected Ubuntu 64-bit guest type. Clear **Install OS Using Unattended Installation** so we can walk through the installer ourselves.
-2. Set **Base Memory** to **2048 MB** and **Processors** to **2**. Create a new virtual disk of **20 GB**. Leave preallocation off so the disk file grows as it is used. Finish the wizard. Expect VirtualBox to store the VM under `D:\Lab\VMs\lab-test-linux`.
-3. With `lab-test-linux` powered off, select it and open **Settings → Network**. Under **Adapter 1**, enable the adapter and select **NAT** in **Attached to**. Under **Adapter 2**, enable the adapter, select **Internal Network**, and type `lab-phase00` in the network name field. Check **Cable Connected** if shown. Open Adapter 2’s advanced settings and write down its **MAC Address** for the guest test. Click **OK**.
-4. Select `lab-test-linux` and click **Start**. Work inside the VM window. Choose your language and keyboard, choose **Ubuntu Server**, and leave the NAT adapter on automatic IPv4. The second adapter can remain unconfigured during installation.
-5. On the storage screen, select **Use an entire disk** only after you see the new virtual disk of about **20 GB**. Create a local user you can sign in with, use `lab-test-linux` as the server name, and leave optional packages at the defaults. Choose **Reboot Now** when the installer finishes. If prompted to remove the installation medium, eject the ISO in the VM window’s **Devices → Optical Drives** menu, then press **Enter**.
-6. Sign in to Ubuntu. In the Ubuntu VM console, run `sudo poweroff` as the local user you created in the installer. Once VirtualBox shows **Powered Off**, click **Start** again. A login prompt on both boots is a pass. If it returns to the installer, check whether the ISO is still attached. If either boot fails, send me the exact on-screen error.
+## 3. Create the Ubuntu test VM
 
-[Ubuntu Server installer screens](https://ubuntu.com/server/docs/tutorial/basic-installation/) · [VirtualBox VM and networking guide](https://download.virtualbox.org/virtualbox/7.2.24/UserManual.pdf)
+### Create the VM and attach the ISO
 
-## 4. Create the Windows Server test VM with me
+1. In **VMware Workstation Pro** on the physical host, select **File → New Virtual Machine → Typical**. Select **I will install the operating system later**. Choose **Linux → Ubuntu 64-bit**.
+2. Set the name to `lab-test-linux` and the location to `D:\Lab\VMs\lab-test-linux`. Set the maximum disk size to **20 GB** and select **Store virtual disk as a single file**. Finish the wizard.
+3. Open **VM → Settings → Hardware**. Set **Memory** to **2048 MB**, and set **Processors** to **1 processor** with **2 cores per processor**. Select **CD/DVD → Use ISO image file**, enter `D:\Lab\ISO\ubuntu-24.04.5-live-server-amd64.iso`, and select **Connect at power on**.
 
-Use a licensed disposable Windows Server 2025 test guest if one is available. If we use Microsoft’s **180-day evaluation**, agree with me on the install date first and activate it online within **10 days**. If we haven’t agreed on timing, send your Ubuntu results now and leave the Windows test **UNVERIFIED**. [Microsoft evaluation terms and downloads](https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2025)
+### Configure both adapters while the VM is powered off
 
-1. Download the **64-bit Windows Server 2025 ISO**. Save it under `D:\Lab\ISO`. For the path in these instructions, rename the file to `Windows-Server-2025-x64.iso` in File Explorer. Show file extensions first via **View → Show → File name extensions** so you can see the actual `.iso` ending.
-2. On the physical Windows machine, open **VirtualBox Manager → New**. Use `lab-test-windows` as the name, `D:\Lab\VMs` as the Machine Folder, and `D:\Lab\ISO\Windows-Server-2025-x64.iso` as the ISO Image. Clear **Install OS Using Unattended Installation**. Set **8192 MB RAM**, **2 processors**, and a **64 GB** disk with preallocation off. Expect the VM files under `D:\Lab\VMs\lab-test-windows`.
-3. Open **Settings → Network** on the powered-off Windows Server VM. Set **Adapter 1** to **NAT** and **Adapter 2** to **Internal Network** with the exact name `lab-phase00`. Enable both adapters. Write down Adapter 2’s **MAC Address** from its advanced settings.
-4. Start the VM. In the Windows Server installer, choose the edition that matches the media and license. Choose **Desktop Experience** for this disposable test so the PowerShell and network screens are easy to find. Select the new virtual disk of about **64 GB** as the destination. Finish setup, set the guest’s local Administrator password, and sign in. If setup shows unexpected disks, stop before selecting a destination. [Windows Server installer screens](https://learn.microsoft.com/en-us/windows-server/get-started/install-windows-server)
-5. In the Windows Server desktop, use **Start → Power → Shut down**, then start the VM again in VirtualBox Manager and confirm sign-in still works. Start both test VMs and open the [guest network checks](verify.md#windows-host-and-disposable-guests). The checks say when to use the physical host, the Ubuntu VM, and the Windows Server VM. Send me the results before we provision the permanent Windows VMs.
+Apply the following settings to this VM and the Windows Server VM in step 4.
 
-## What to send me
+| Adapter | VMware setting | Use |
+|---|---|---|
+| First network adapter | **NAT** and **Connect at power on** | Internet access through the physical host |
+| Second network adapter | **LAN segment**, `lab-phase00`, and **Connect at power on** | Private link between the two test VMs |
 
-Paste this into our chat and fill in what you have. Leave any test you haven’t run as **UNVERIFIED**.
+1. In **VM → Settings → Hardware**, select the existing **Network Adapter** and set it to **NAT**.
+2. Select **Add → Network Adapter → Finish**. Select the new adapter, open **LAN Segments**, select **Add**, and create `lab-phase00` if it does not already exist. Set the new adapter’s connection to **LAN segment**, select `lab-phase00`, and save the settings.
+3. Open **Advanced** for the second adapter and record its **MAC Address** in local notes. If the address is not assigned yet, power on the VM, then check the adapter again. The address identifies the correct guest interface during verification.
 
-```text
-D: free space and health:
-D: and E: disk numbers:
-Overlapping route, if any:
-VirtualBox version:
-Ubuntu cold boot result:
-Windows cold boot result:
-Windows VM to Ubuntu VM ping:
-Windows VM internet test:
-Exact error, if any:
-```
+[Broadcom virtual machine wizard](https://community.broadcom.com/vmware-cloud-foundation/blogs/jahnin-rajamoni/2026/12/02/creating-a-workstation-virtual-machine-using-existing-vmdk-virtual-disks) · [VMware Workstation documentation](https://techdocs.broadcom.com/us/en/vmware-cis/desktop-hypervisors/workstation-pro.html)
 
-Once we’ve both verified the results, record the sanitized summary in `docs/phases/00-inventory/inventory-results.md` in the repo. Keep passwords, keys, licenses, and complete host route output out of the summary.
+### Install and restart Ubuntu
+
+1. Select **Power on this virtual machine**. In the Ubuntu installer, choose the language and keyboard, then select **Ubuntu Server**. Keep automatic IPv4 on the NAT adapter and leave the LAN segment adapter unconfigured.
+2. Select **Use an entire disk** only when the installer shows the single **20 GB** virtual disk. Use `lab-test-linux` as the server name, create a local user, and finish installation with the default optional package selections.
+3. Select **Reboot Now**. If the installer asks for the media to be removed, open **VM → Removable Devices → CD/DVD → Disconnect**, then press **Enter** in the guest.
+4. At the Ubuntu login prompt, sign in as the **local user created during installation**. In the Ubuntu guest console run `sudo poweroff`. Once the VM powers off, start it again. Record a pass when the login prompt returns. [Ubuntu Server installation guide](https://ubuntu.com/server/docs/tutorial/basic-installation/)
+
+## 4. Create the Windows Server test VM
+
+Use licensed Windows Server 2025 media or schedule the **180-day evaluation** before installing. Microsoft requires internet activation within **10 days** of installation for evaluation media. If evaluation timing is pending, complete the Ubuntu boot and leave the Windows checks marked **UNVERIFIED**. [Microsoft Windows Server 2025 Evaluation Center](https://www.microsoft.com/en-us/evalcenter/evaluate-windows-server-2025)
+
+1. Download the **64-bit Windows Server 2025 ISO** and save it as `D:\Lab\ISO\Windows-Server-2025-x64.iso`. In File Explorer, **View → Show → File name extensions** displays the actual extension before renaming.
+2. In **VMware Workstation Pro**, select **File → New Virtual Machine → Typical → I will install the operating system later**. Select **Microsoft Windows → Windows Server 2025**. Set the name to `lab-test-windows`, the location to `D:\Lab\VMs\lab-test-windows`, and create a single **64 GB** virtual disk.
+3. In **VM → Settings → Hardware**, set **8192 MB RAM** and **1 processor** with **2 cores per processor**. Set **CD/DVD** to use `D:\Lab\ISO\Windows-Server-2025-x64.iso` and connect at power on. Configure the adapters using the [same NAT and LAN segment settings](#configure-both-adapters-while-the-vm-is-powered-off). Record the Windows VM’s second adapter MAC address.
+4. Power on the VM. Select the licensed or evaluation edition with **Desktop Experience**. Choose the single **64 GB** virtual disk as the destination. Finish setup, set the guest’s local Administrator password, and sign in. If setup shows additional disks or the expected disk is missing, stop before selecting a destination.
+5. From the guest desktop, select **Start → Power → Shut down**, then power the VM on again in Workstation. Record whether sign-in works. Start both guests and run the [network verification](verify.md#windows-host-and-disposable-guests).
+
+[Windows Server installation guide](https://learn.microsoft.com/en-us/windows-server/get-started/install-windows-server)
+
+## Completion
+
+Phase 00 on Windows is complete when both VMs cold boot, Windows Server reaches Ubuntu on the LAN segment, and Windows Server reaches HTTPS through NAT. Record actual results and any open items in [`docs/phases/00-inventory/inventory-results.md`](inventory-results.md). Both leads review the record before permanent Windows VMs are provisioned.

@@ -2,7 +2,7 @@
 
 ## Address assignments
 
-Addresses are proposed until both of us check home routers, VPNs, VM networks, and the selected AWS VPC. Keep the home uplink networks distinct from the dedicated VM LANs. The design assumes IPv4 for lab traffic.
+Addresses are proposed until both leads check home routers, VPNs, VM networks, and the selected AWS VPC. Keep the home uplink networks distinct from the dedicated VM LANs. The design assumes IPv4 for lab traffic.
 
 | Network or endpoint | Address |
 |---|---|
