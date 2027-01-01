@@ -18,7 +18,21 @@ Keep private SSH keys in the operator's protected SSH directory. Keep `lab.local
 ## Provision the Linux gateway
 
 1. Check `virsh -c qemu:///system pool-list --all --details` and `virsh -c qemu:///system net-list --all`. Select an existing active directory-backed pool and an active NAT/DHCP uplink network. The example uses `images` and `default`.
-2. Download the Ubuntu 24.04 amd64 **cloud image**, verify it against Canonical's SHA256 sums, and note its exact local path. GPG verification uses the key and verification method published by Canonical. An installer ISO is separate media for the manual VMware path. [Ubuntu cloud images](https://cloud-images.ubuntu.com/noble/current/) · [Ubuntu image verification](https://documentation.ubuntu.com/public-images/public-images-how-to/verify-image/)
+2. As the **Linux lead on the physical Linux host**, download the Ubuntu amd64 cloud image and checksum list into the local media directory. The VMware guest uses a separate installer ISO.
+
+   ```bash
+   mkdir -p /var/tmp/hybrid-lab/media
+   (
+     set -e
+     cd /var/tmp/hybrid-lab/media
+     curl --fail --show-error --location --remote-name https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
+     curl --fail --show-error --location --remote-name https://cloud-images.ubuntu.com/noble/current/SHA256SUMS
+     awk '$2 ~ /noble-server-cloudimg-amd64[.]img$/' SHA256SUMS > ubuntu-amd64.sha256
+     sha256sum --check ubuntu-amd64.sha256
+   )
+   ```
+
+   Expect `noble-server-cloudimg-amd64.img: OK`. Verify the signed checksum list with Canonical's published procedure before using newly downloaded media for a permanent build. Record the hash because the current image URL rolls forward. [Ubuntu cloud images](https://cloud-images.ubuntu.com/noble/current/) · [Ubuntu image verification](https://documentation.ubuntu.com/public-images/public-images-how-to/verify-image/)
 3. Copy `infra/libvirt/lab.example.tfvars` to `lab.local/libvirt.local.tfvars`. Enter the pool, NAT uplink, exact absolute image path, and OpenSSH ed25519 public key. For the first run keep `talos_iso = null`. If running a disposable stack, give it a distinct `name_prefix` and `mac_group`.
 4. Plan and apply the reviewed gateway-only plan. Expect six resources for a fresh stack. The isolated LAN has no libvirt DHCP or host address. The Ubuntu gateway receives the private LAN IP via cloud-init and a management IP from the NAT network.
 
@@ -31,7 +45,20 @@ Keep private SSH keys in the operator's protected SSH directory. Keep `lab.local
    tofu -chdir=infra/libvirt apply -state="$PWD/lab.local/libvirt.tfstate" "$PWD/lab.local/libvirt.tfplan"
    ```
 
-5. Run the [gateway verification](verify.md), then continue with Phase 01. After the comfortable-tier storage gate passes, download the pinned Talos ISO, verify the release checksum, and set `talos_iso` to its absolute local path. Review the second plan. It adds three control planes and two worker VM definitions with powered-off disks. Phase 04 assigns addresses, boots the guests, and installs Talos.
+5. Run the [gateway verification](verify.md), then continue with Phase 01. Download and verify the pinned Talos ISO from the **physical Linux host** as the **Linux lead**.
+
+   ```bash
+   (
+     set -e
+     cd /var/tmp/hybrid-lab/media
+     curl --fail --show-error --location --remote-name https://github.com/siderolabs/talos/releases/download/v1.13.14/metal-amd64.iso
+     curl --fail --show-error --location --output talos-sha256sum.txt https://github.com/siderolabs/talos/releases/download/v1.13.14/sha256sum.txt
+     awk '$2 == "metal-amd64.iso"' talos-sha256sum.txt > talos-amd64.sha256
+     sha256sum --check talos-amd64.sha256
+   )
+   ```
+
+   Expect `metal-amd64.iso: OK`. After the storage gate passes, set `talos_iso = "/var/tmp/hybrid-lab/media/metal-amd64.iso"` in the local variables. Re-run the libvirt plan. It adds three control-plane and two worker definitions with the VMs powered off. Phase 04 assigns addresses, boots the guests, and installs Talos.
 
 [libvirt domain resource](https://github.com/dmacvicar/terraform-provider-libvirt/blob/v0.9.9/docs/resources/domain.md) · [Talos release](https://github.com/siderolabs/talos/releases/tag/v1.13.14)
 

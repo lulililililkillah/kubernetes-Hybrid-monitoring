@@ -14,6 +14,13 @@ Executed on **2027-01-01**. The screenshot is a direct capture of the disposable
 | Static validation | PASS. Network unit tests, Ansible syntax checks, and both OpenTofu provider configurations passed. |
 | Live AWS Lightsail hub and home WAN paths | UNVERIFIED. The lab AWS profile session had expired. The AWS root was validated locally. |
 | Windows VMware host and permanent gateway | UNVERIFIED. The Windows lead must run the documented checks on the physical Windows host. |
-| Five permanent Talos VMs | UNVERIFIED. The comfortable-tier storage gate remains open. |
+| Talos VM plan | PASS. With the checksum-verified Talos 1.13.14 ISO, OpenTofu planned three control planes and two workers, all powered off. The permanent apply remains pending the storage check. |
 
 The physical host reported about 77 GiB available on the filesystem containing the `images` libvirt pool. The documented comfortable-tier target is 160 GiB free. Keep full deployment plans on hold while the storage layout is reviewed.
+
+## Media used for validation
+
+| Image | SHA-256 |
+|---|---|
+| Ubuntu Noble amd64 cloud image | `8b30889c4dd7210ebb9a875fb57ea0a678064afcbeea2c73fc921352dacf8757` |
+| Talos 1.13.14 amd64 metal ISO | `b653295439a63d54b93a0f87ebe719049f1a227b90227ae41226c5f21cbaefbd` |
