@@ -32,7 +32,7 @@ Keep private SSH keys in the operator's protected SSH directory. Keep `lab.local
    )
    ```
 
-   Expect `noble-server-cloudimg-amd64.img: OK`. Verify the signed checksum list with Canonical's published procedure before using newly downloaded media for a permanent build. Record the hash because the current image URL rolls forward. [Ubuntu cloud images](https://cloud-images.ubuntu.com/noble/current/) · [Ubuntu image verification](https://documentation.ubuntu.com/public-images/public-images-how-to/verify-image/)
+   Expect `noble-server-cloudimg-amd64.img: OK`. Verify the signed checksum list with Canonical's published procedure before using newly downloaded media for a permanent build. Record the hash because the current image URL rolls forward. [Ubuntu cloud images](https://cloud-images.ubuntu.com/noble/current/) · [Ubuntu image verification](https://documentation.ubuntu.com/security/software-integrity/image-verification/)
 3. Copy `infra/libvirt/lab.example.tfvars` to `lab.local/libvirt.local.tfvars`. Enter the pool, NAT uplink, exact absolute image path, and OpenSSH ed25519 public key. For the first run keep `talos_iso = null`. If running a disposable stack, give it a distinct `name_prefix` and `mac_group`.
 4. Plan and apply the reviewed gateway-only plan. Expect six resources for a fresh stack. The isolated LAN has no libvirt DHCP or host address. The Ubuntu gateway receives the private LAN IP via cloud-init and a management IP from the NAT network.
 
@@ -64,7 +64,7 @@ Keep private SSH keys in the operator's protected SSH directory. Keep `lab.local
 
 ## Prepare and provision AWS Lightsail
 
-1. Select the lab's AWS CLI profile and run `aws sts get-caller-identity` locally. Use the existing account sign-in flow if the session is expired. Agree on the region, zone, and bundle price before creating an instance. Copy `infra/aws/lab.example.tfvars` to `lab.local/aws.local.tfvars`.
+1. Select the lab's AWS CLI profile and run `aws sts get-caller-identity` locally. For the lab profile configured with AWS console credentials, refresh an expired session with `aws login --profile homelab-aws`. [AWS CLI sign-in](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html) Agree on the region, zone, and bundle price before creating an instance. Copy `infra/aws/lab.example.tfvars` to `lab.local/aws.local.tfvars`.
 2. On the **Linux controller**, replace `YOUR_LAB_PROFILE` and `YOUR_REGION` below. Obtain valid bundle and blueprint IDs for the selected region. Confirm the blueprint is Ubuntu 24.04 x86-64 and the bundle supports public IPv4. The smallest approved bundle can qualify routing. The full observability stack gets a separate capacity run.
 
    ```bash
