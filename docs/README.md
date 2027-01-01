@@ -17,6 +17,11 @@ I’m building three clusters with my friend to practice designing, operating, b
 
 This is our reference sketch. The [architecture review](00-architecture/README.md) records the deployment decisions, including the Windows Home hypervisor, the initial two Linux workers, and Calico VXLAN. The alert path uses Alertmanager and runbook links.
 
+## Start here
+
+- [Windows lead’s first tasks](phases/00-inventory/tasks-B.md) start on the physical Windows host with a copy-paste PowerShell inventory.
+- [Linux lead’s first tasks](phases/00-inventory/tasks-A.md) start with libvirt storage, routes, and the AWS estimate.
+
 ## How we work
 
 1. Read the phase goals and agree on the integration test. Each of us makes our own design choices before opening any hints.
@@ -29,7 +34,7 @@ This is our reference sketch. The [architecture review](00-architecture/README.m
 
 | Phase | Work | Status |
 |---|---|---|
-| 00 | Inventory and architecture decisions | Draft for joint review |
+| 00 | [Inventory and architecture decisions](phases/00-inventory/README.md) | First tasks ready for joint review |
 | 01 | WireGuard network | Planned |
 | 02 | Infrastructure as code | Planned |
 | 03 | Active Directory and PKI | Planned |
@@ -44,7 +49,7 @@ This is our reference sketch. The [architecture review](00-architecture/README.m
 | 12 | Chaos and game days | Planned |
 | 13 | Capstone | Planned |
 
-We’ll review this draft before writing phases 00–02. After that we’ll review each batch of two or three phases. Runbooks, game days, journal templates, and the glossary follow in later batches. We’ll audit the finished tree for broken links, inconsistent addresses or versions, and missing command-based acceptance tests.
+We’ll review the architecture and phase 00 tasks together before writing more phases. We’ll review each subsequent batch of two or three phases. Runbooks, game days, journal templates, and the glossary follow in later batches. We’ll audit the finished tree for broken links, inconsistent addresses or versions, and missing command-based acceptance tests.
 
 ## Capstone
 

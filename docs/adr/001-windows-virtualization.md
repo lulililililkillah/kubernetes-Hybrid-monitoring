@@ -14,4 +14,4 @@ Try VirtualBox on Windows Home with host security features enabled and keep the 
 
 ## Consequences
 
-At the phase 00 gate, run one Linux guest and one Windows Server guest together. Verify stable private addressing, VM-to-VM and gateway routing, cold starts, and Windows image extraction performance. Mark coexistence on this exact host **UNVERIFIED** until that check passes. If the gate fails, revisit supported Hyper-V or another host before building AD. This draft assumes no Windows upgrade purchase.
+At the phase 00 gate, run one Linux guest and one Windows Server guest together. Verify stable private addressing, VM-to-VM connectivity, and cold starts. The [phase 00 checklist](../phases/00-inventory/tasks-B.md) covers the private guest network and NAT uplink. We qualify gateway routing in phase 01 and Windows container image extraction during node qualification. Mark coexistence on this exact host **UNVERIFIED** until that check passes. If the gate fails, revisit supported Hyper-V or another host before building AD. This draft assumes no Windows upgrade purchase.

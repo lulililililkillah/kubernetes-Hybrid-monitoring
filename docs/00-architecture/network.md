@@ -16,6 +16,7 @@ Addresses are proposed until both of us check home routers, VPNs, VM networks, a
 | DC01 / admin workstation / SMB member server | 10.20.0.10 / 10.20.0.11 / 10.20.0.12 |
 | Windows lab Linux control plane / Linux worker / Windows worker | 10.20.0.20 / 10.20.0.21 / 10.20.0.22 |
 | Private invoice TLS proxy | 10.20.0.21:443 |
+| Disposable Windows lab guest network checks | 10.20.0.253–254, reserved for phase 00 |
 | Windows Kubernetes pods / services | 10.41.0.0/16 / 10.51.0.0/16 |
 | Hub k3s pods / services | 10.42.0.0/16 / 10.52.0.0/16 |
 
