@@ -18,6 +18,8 @@ Review [Phase 01 routing](../01-wireguard-network/verify.md), [Phase 02 infrastr
 
 Each cluster must expose a private, healthy API, have the planned Ready nodes, and pass service DNS and HTTP checks. The Windows worker must schedule a matching Windows image and reach Kubernetes services. The Linux cluster must run Cilium and Hubble. The hub must use embedded etcd. Record client and server versions, actual node count, evidence and any deferred checks. Commit configurations and sanitized evidence. Keep generated machine configs, kubeconfigs, join tokens and snapshot contents in protected storage.
 
+See the [validation record](validation.md) for the observed results, VM console captures, and remaining acceptance checks.
+
 ## Rollback
 
 For a disposable cluster, stop and remove only the disposable workload and VMs after preserving validation evidence. For a permanent deployment, retain volumes and recover from the previous bootstrap configuration or an approved backup. Cluster-wide reset or deleting etcd data requires a recorded recovery plan and agreement by both leads. Phase 11 covers state restore.

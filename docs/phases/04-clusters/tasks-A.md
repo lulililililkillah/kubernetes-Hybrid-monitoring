@@ -45,11 +45,16 @@ Expect the maintenance API to answer on its assigned address. Confirm that the T
      done
    ```
 
-3. Wait until the first control plane finishes installation and is available over the authenticated Talos API. Inspect its status and etcd service with the commands below. Run bootstrap **once** against node `10.10.0.11`. Use the first node's address for Talos administration before the VIP is active.
+3. Wait for the first control plane to reboot from disk and answer over the authenticated Talos API. Inspect its status and logs. When the logs say etcd is waiting to join and invite you to bootstrap the first node, run bootstrap **once** against `10.10.0.11`. The machine can still report `booting` with etcd `Preparing` at that point. Use the first node's address for Talos administration before the VIP is active. [Talos bootstrap procedure](https://docs.siderolabs.com/talos/v1.13/getting-started/getting-started)
 
    ```bash
    talosctl --talosconfig lab.local/talos-machines/talosconfig --endpoints 10.10.0.11 --nodes 10.10.0.11 get machinestatus
-   talosctl --talosconfig lab.local/talos-machines/talosconfig --endpoints 10.10.0.11 --nodes 10.10.0.11 service etcd
+   talosctl --talosconfig lab.local/talos-machines/talosconfig --endpoints 10.10.0.11 --nodes 10.10.0.11 logs machined --tail 100
+   ```
+
+   At the bootstrap prompt, initialize the first etcd member and save the Kubernetes client config.
+
+   ```bash
    talosctl --talosconfig lab.local/talos-machines/talosconfig --endpoints 10.10.0.11 --nodes 10.10.0.11 bootstrap
    talosctl --talosconfig lab.local/talos-machines/talosconfig --endpoints 10.10.0.11 --nodes 10.10.0.11 kubeconfig lab.local/talos-kubeconfig --merge=false
    chmod 600 lab.local/talos-kubeconfig
@@ -62,6 +67,8 @@ Expect the maintenance API to answer on its assigned address. Confirm that the T
    bash automation/talos/install-cilium.sh lab.local/talos-kubeconfig "$context"
    bash automation/cluster-checks/verify-linux.sh lab.local/talos-kubeconfig "$context"
    ```
+
+   For a disposable cluster rendered with `render.py --single-node`, also pass `--single-node` to `install-cilium.sh`. Cilium's default two operator replicas require two distinct nodes.
 
 [Sidero libvirt installation](https://docs.siderolabs.com/talos/v1.13/platform-specific-installations/virtualized-platforms/vagrant-libvirt) · [Cilium values for Talos](https://docs.cilium.io/en/stable/installation/k8s-install-talos-linux/) · [Gateway API release](https://github.com/kubernetes-sigs/gateway-api/releases/tag/v1.6.3)
 

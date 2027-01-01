@@ -8,9 +8,33 @@ fi
 
 kubectl_lab=(kubectl --kubeconfig "$1" --context "$2")
 namespace="hybrid-smoke-$(date +%s)-$$"
+service_host="smoke-server.$namespace.svc.cluster.local"
 client_image='docker.io/library/busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028'
+client_overrides=$(cat <<'JSON'
+{
+  "apiVersion": "v1",
+  "spec": {
+    "nodeSelector": {"kubernetes.io/os": "linux"},
+    "automountServiceAccountToken": false,
+    "securityContext": {
+      "runAsNonRoot": true,
+      "runAsUser": 65534,
+      "seccompProfile": {"type": "RuntimeDefault"}
+    },
+    "containers": [{
+      "name": "smoke-client",
+      "securityContext": {
+        "allowPrivilegeEscalation": false,
+        "capabilities": {"drop": ["ALL"]}
+      }
+    }]
+  }
+}
+JSON
+)
 
 "${kubectl_lab[@]}" get --raw=/readyz
+printf '\n'
 "${kubectl_lab[@]}" wait --for=condition=Ready node --all --timeout=5m
 "${kubectl_lab[@]}" create namespace "$namespace"
 cleanup() {
@@ -20,8 +44,8 @@ trap cleanup EXIT
 "${kubectl_lab[@]}" -n "$namespace" apply -f automation/cluster-checks/service.yml
 "${kubectl_lab[@]}" -n "$namespace" rollout status deployment/smoke-server --timeout=5m
 "${kubectl_lab[@]}" -n "$namespace" run smoke-client --image "$client_image" --restart=Never \
-    --overrides='{"spec":{"nodeSelector":{"kubernetes.io/os":"linux"},"automountServiceAccountToken":false}}' \
-    --command -- sh -ec 'nslookup smoke-server && wget -T 5 -qO- http://smoke-server:8080/hostname && echo'
+    --override-type=strategic --overrides="$client_overrides" \
+    --command -- sh -ec 'nslookup -type=A "$1." && wget -T 5 -qO- "http://$1:8080/hostname" && echo' sh "$service_host"
 if ! "${kubectl_lab[@]}" -n "$namespace" wait --for=jsonpath='{.status.phase}'=Succeeded pod/smoke-client --timeout=3m; then
     "${kubectl_lab[@]}" -n "$namespace" get pods -o wide
     "${kubectl_lab[@]}" -n "$namespace" logs smoke-client || true

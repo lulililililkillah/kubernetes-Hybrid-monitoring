@@ -28,7 +28,7 @@ The reference sketch predates the VMware Workstation Pro decision. The [current 
 1. Read the phase goals and agree on the integration test. Each lead makes design choices before opening the hints.
 2. Work in parallel where possible. Use the hints in order and keep solutions closed until both leads have attempted the exercise. Use the plumbing instructions directly.
 3. At integration, each lead runs the other lead’s verification steps from the stated machine and account. Record expected and actual behavior, timings, recovery evidence, and any deviations. Use synthetic data and redact operational credentials and tokens.
-4. Commit source, configuration, and sanitized evidence. Track design changes in a decision record. After phase 09, swap drivers for phase 11. The Windows lead drives the Linux restore, and the Linux lead drives the Windows restore. Each reviews the other’s work.
+4. Commit source, configuration, and sanitized evidence. In the phase's validation record, describe what you changed and why, which commands you ran and from where, what they returned, and the next check to run. Include direct console or terminal captures of relevant milestones and failures. Note which VM and network each capture came from. Track design changes in a decision record. After phase 09, swap drivers for phase 11. The Windows lead drives the Linux restore, and the Linux lead drives the Windows restore. Each reviews the other’s work.
 5. During incidents, the breaker reads the injection steps and the responder reads the symptoms. The breaker records the injection time and keeps the solution closed until the debrief.
 
 ## Progress
@@ -38,8 +38,8 @@ The reference sketch predates the VMware Workstation Pro decision. The [current 
 | 00 | [Inventory and architecture decisions](phases/00-inventory/README.md) | First tasks ready for joint review |
 | 01 | [WireGuard network](phases/01-wireguard-network/README.md) | Ready for joint integration |
 | 02 | [Infrastructure as code](phases/02-infrastructure-as-code/README.md) | Ready for joint review |
-| 03 | Active Directory and PKI | Planned |
-| 04 | Three Kubernetes clusters | Planned |
+| 03 | [Active Directory and PKI](phases/03-active-directory-and-pki/README.md) | Automation and runbook drafted. Live DC01 and hub checks pending |
+| 04 | [Three Kubernetes clusters](phases/04-clusters/README.md) | [Single-node Linux validation passed](phases/04-clusters/validation.md). Full Linux, VMware, and AWS acceptance pending |
 | 05 | GitOps and secrets | Planned |
 | 06 | Identity and RBAC | Planned |
 | 07 | Observability | Planned |
