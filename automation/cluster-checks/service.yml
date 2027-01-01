@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smoke-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: smoke-server
+  template:
+    metadata:
+      labels:
+        app: smoke-server
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/os: linux
+      containers:
+        - name: server
+          image: registry.k8s.io/e2e-test-images/agnhost:2.56@sha256:352a050380078cb2a1c246357a0dfa2fcf243ee416b92ff28b44a01d1b4b0294
+          args: [netexec, "--http-port=8080"]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: smoke-server
+spec:
+  selector:
+    app: smoke-server
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

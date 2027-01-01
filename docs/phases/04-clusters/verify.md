@@ -1,0 +1,56 @@
+# Verify Phase 04
+
+## Linux KVM controller
+
+From the repository root on the **physical Linux host** as the **Linux lead**, run:
+
+```bash
+context=$(kubectl --kubeconfig lab.local/talos-kubeconfig config current-context)
+kubectl --kubeconfig lab.local/talos-kubeconfig get nodes -o wide
+kubectl --kubeconfig lab.local/talos-kubeconfig -n kube-system rollout status daemonset/cilium --timeout=5m
+kubectl --kubeconfig lab.local/talos-kubeconfig -n kube-system rollout status deployment/hubble-relay --timeout=5m
+talosctl --talosconfig lab.local/talos-machines/talosconfig --endpoints 10.10.0.11 --nodes 10.10.0.11 etcd members
+bash automation/cluster-checks/verify-linux.sh lab.local/talos-kubeconfig "$context"
+```
+
+Expect five Ready nodes, three etcd members, a ready Cilium pod per node and an available Hubble Relay. The service probe checks API health, DNS and Kubernetes ClusterIP HTTP in a disposable namespace. A one-node fixture verifies those behaviors for one VM. It does not establish three-member quorum or Linux host-to-host forwarding.
+
+## AWS hub
+
+On the **Ubuntu hub**, connected over its private SSH path as the **hub operator**, run:
+
+```bash
+sudo k3s kubectl get --raw=/readyz
+sudo k3s kubectl get nodes -o wide
+sudo k3s etcd-snapshot list
+```
+
+Expect an OK API, one Ready node and a working etcd snapshot command. The list may be empty before the first snapshot. Check `/etc/rancher/k3s/config.yaml` locally for `cluster-init: true`, pod subnet `10.42.0.0/16`, and service subnet `10.52.0.0/16`. [K3s embedded etcd snapshot CLI](https://docs.k3s.io/cli/etcd-snapshot)
+
+## Mixed Windows and Linux kubeadm cluster
+
+On the **Ubuntu control plane VM**, as the **Windows lead** from the repository root:
+
+```bash
+context=$(kubectl --kubeconfig lab.local/windows-kubeconfig config current-context)
+kubectl --kubeconfig lab.local/windows-kubeconfig get nodes -o wide
+kubectl --kubeconfig lab.local/windows-kubeconfig get tigerastatus
+kubectl --kubeconfig lab.local/windows-kubeconfig get nodes -l kubernetes.io/os=windows \
+  -o jsonpath='{.items[0].status.nodeInfo.osImage}'
+bash automation/cluster-checks/verify-linux.sh lab.local/windows-kubeconfig "$context"
+```
+
+Expect the Linux control plane, Linux worker and Windows worker to be Ready. In addition to the Linux probe, schedule one Windows Pod using the reviewed Server Core LTSC 2025 digest. The following creates a disposable client explicitly selected to run on the Windows worker:
+
+```bash
+kubectl --kubeconfig lab.local/windows-kubeconfig run windows-service-check --restart=Never \
+  --image=mcr.microsoft.com/windows/servercore:ltsc2025@sha256:ff9b3cd907a8ad1f2634cb194f9687eee3f78698a08c39abb66e9752876f3a95 \
+  --overrides='{"spec":{"nodeSelector":{"kubernetes.io/os":"windows","node.kubernetes.io/windows-build":"10.0.26100"},"automountServiceAccountToken":false}}' \
+  --command -- powershell.exe -NoProfile -Command \
+  '$ErrorActionPreference="Stop"; Resolve-DnsName kubernetes.default.svc.cluster.local; if (-not (Test-NetConnection kubernetes.default.svc.cluster.local -Port 443 -InformationLevel Quiet)) { exit 1 }'
+kubectl --kubeconfig lab.local/windows-kubeconfig wait --for=jsonpath='{.status.phase}'=Succeeded pod/windows-service-check --timeout=8m
+kubectl --kubeconfig lab.local/windows-kubeconfig logs windows-service-check
+kubectl --kubeconfig lab.local/windows-kubeconfig delete pod windows-service-check
+```
+
+The disposable Pod must resolve the Kubernetes service and connect to port 443. The image index resolves to a Windows Server 2025 build; check the exact guest build and the vendor compatibility matrix before treating an image error as a network problem. [Windows container version compatibility](https://learn.microsoft.com/en-us/virtualization/windowscontainers/deploy-containers/version-compatibility)

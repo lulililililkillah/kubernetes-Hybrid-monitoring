@@ -1,0 +1,163 @@
+- name: Prepare the Windows site's dedicated Ubuntu kubeadm guests
+  hosts: kubeadm_linux
+  become: true
+  vars:
+    lab_k8s_package_version: 1.36.8-1.1
+    lab_containerd_version: 2.4.4
+    lab_containerd_archive: "containerd-{{ lab_containerd_version }}-linux-amd64.tar.gz"
+    lab_containerd_url: "https://github.com/containerd/containerd/releases/download/v{{ lab_containerd_version }}/{{ lab_containerd_archive }}"
+    lab_kube_packages: [kubeadm, kubelet, kubectl]
+  tasks:
+    - name: Require the dedicated Ubuntu 24.04 AMD64 guests
+      ansible.builtin.assert:
+        that:
+          - lab_kubeadm_node | default(false) | bool
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version == '24.04'
+          - ansible_facts.architecture == 'x86_64'
+
+    - name: Install runtime prerequisites
+      ansible.builtin.apt:
+        name: [ca-certificates, runc]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Write the kubeadm kernel module list
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/hybrid-kubeadm.conf
+        content: "overlay\nbr_netfilter\n"
+        mode: "0644"
+      register: lab_modules
+
+    - name: Load the required kernel modules
+      ansible.builtin.command: "modprobe {{ item }}"
+      changed_when: lab_modules.changed
+      loop: [overlay, br_netfilter]
+
+    - name: Write the kubeadm sysctl file
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/91-hybrid-kubeadm.conf
+        content: |
+          net.bridge.bridge-nf-call-iptables = 1
+          net.bridge.bridge-nf-call-ip6tables = 1
+          net.ipv4.ip_forward = 1
+        mode: "0644"
+      register: lab_sysctl
+
+    - name: Apply the kubeadm sysctl file
+      ansible.builtin.command: sysctl -p /etc/sysctl.d/91-hybrid-kubeadm.conf
+      changed_when: lab_sysctl.changed
+
+    - name: Detect active swap
+      ansible.builtin.command: swapon --show --noheadings
+      changed_when: false
+      register: lab_swap
+
+    - name: Disable swap on dedicated cluster nodes
+      ansible.builtin.command: swapoff -a
+      changed_when: true
+      when: lab_swap.stdout | length > 0
+
+    - name: Disable fstab swap entries on reboot
+      ansible.builtin.replace:
+        path: /etc/fstab
+        regexp: '^(?!\s*#)(\s*\S+\s+\S+\s+swap\b.*)$'
+        replace: '# hybrid-lab disabled swap: \1'
+
+    - name: Prepare runtime and package directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: [/var/cache/hybrid-lab, /etc/containerd, /etc/apt/keyrings]
+
+    - name: Detect an installed containerd binary
+      ansible.builtin.stat:
+        path: /usr/local/bin/containerd
+      register: lab_containerd
+
+    - name: Check the installed containerd version
+      ansible.builtin.command: /usr/local/bin/containerd --version
+      changed_when: false
+      register: lab_containerd_installed
+      failed_when: "('v' ~ lab_containerd_version ~ ' ') not in lab_containerd_installed.stdout"
+      when: lab_containerd.stat.exists
+
+    - name: Download the pinned containerd release
+      ansible.builtin.get_url:
+        url: "{{ lab_containerd_url }}"
+        checksum: "sha256:{{ lab_containerd_url }}.sha256sum"
+        dest: "/var/cache/hybrid-lab/{{ lab_containerd_archive }}"
+        mode: "0644"
+      when: not lab_containerd.stat.exists
+
+    - name: Install the verified containerd release
+      ansible.builtin.unarchive:
+        src: "/var/cache/hybrid-lab/{{ lab_containerd_archive }}"
+        dest: /usr/local
+        remote_src: true
+      when: not lab_containerd.stat.exists
+
+    - name: Install the pinned upstream containerd unit
+      ansible.builtin.get_url:
+        url: "https://raw.githubusercontent.com/containerd/containerd/v{{ lab_containerd_version }}/containerd.service"
+        dest: /etc/systemd/system/containerd.service
+        mode: "0644"
+      notify: Restart containerd
+
+    - name: Select the systemd cgroup driver
+      ansible.builtin.copy:
+        dest: /etc/containerd/config.toml
+        mode: "0644"
+        content: |
+          version = 3
+          [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runc]
+            runtime_type = "io.containerd.runc.v2"
+            [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runc.options]
+              SystemdCgroup = true
+      notify: Restart containerd
+
+    - name: Enable the containerd service
+      ansible.builtin.systemd_service:
+        name: containerd.service
+        daemon_reload: true
+        enabled: true
+        state: started
+
+    - name: Install the Kubernetes package signing key
+      ansible.builtin.get_url:
+        url: https://pkgs.k8s.io/core:/stable:/v1.36/deb/Release.key
+        dest: /etc/apt/keyrings/kubernetes-v1.36.asc
+        mode: "0644"
+
+    - name: Add the Kubernetes 1.36 package repository
+      ansible.builtin.apt_repository:
+        filename: kubernetes-v1.36
+        repo: 'deb [signed-by=/etc/apt/keyrings/kubernetes-v1.36.asc] https://pkgs.k8s.io/core:/stable:/v1.36/deb/ /'
+        state: present
+
+    - name: Install the pinned Kubernetes packages
+      ansible.builtin.apt:
+        name:
+          - "kubeadm={{ lab_k8s_package_version }}"
+          - "kubelet={{ lab_k8s_package_version }}"
+          - "kubectl={{ lab_k8s_package_version }}"
+        state: present
+
+    - name: Read existing package holds
+      ansible.builtin.command: apt-mark showhold
+      register: lab_holds
+      changed_when: false
+
+    - name: Hold the cluster packages until a coordinated upgrade
+      ansible.builtin.command: "apt-mark hold {{ item }}"
+      changed_when: true
+      loop: "{{ lab_kube_packages }}"
+      when: item not in lab_holds.stdout_lines
+  handlers:
+    - name: Restart containerd
+      ansible.builtin.systemd_service:
+        name: containerd.service
+        daemon_reload: true
+        state: restarted

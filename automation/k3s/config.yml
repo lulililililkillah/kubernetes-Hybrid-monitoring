@@ -1,0 +1,12 @@
+cluster-init: true
+cluster-cidr: 10.42.0.0/16
+service-cidr: 10.52.0.0/16
+node-ip: 10.200.0.1
+advertise-address: 10.200.0.1
+tls-san:
+  - 10.200.0.1
+secrets-encryption: true
+write-kubeconfig-mode: "0600"
+disable:
+  - traefik
+  - servicelb

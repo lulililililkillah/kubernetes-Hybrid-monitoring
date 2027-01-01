@@ -55,8 +55,8 @@ variable "lan_address" {
   default = "10.10.0.1/24"
 
   validation {
-    condition     = can(cidrnetmask(var.lan_address))
-    error_message = "Enter an IPv4 LAN address with its prefix length."
+    condition     = can(cidrnetmask(var.lan_address)) && endswith(var.lan_address, "/24")
+    error_message = "Enter an IPv4 LAN gateway address with a /24 prefix."
   }
 }
 
@@ -75,12 +75,22 @@ variable "talos_nodes" {
   type = map(object({
     ram_mib  = number
     disk_gib = number
+    host_id  = number
+    role     = string
   }))
   default = {
-    cp1     = { ram_mib = 3072, disk_gib = 24 }
-    cp2     = { ram_mib = 3072, disk_gib = 24 }
-    cp3     = { ram_mib = 3072, disk_gib = 24 }
-    worker1 = { ram_mib = 4096, disk_gib = 32 }
-    worker2 = { ram_mib = 4096, disk_gib = 32 }
+    cp1     = { ram_mib = 3072, disk_gib = 24, host_id = 11, role = "controlplane" }
+    cp2     = { ram_mib = 3072, disk_gib = 24, host_id = 12, role = "controlplane" }
+    cp3     = { ram_mib = 3072, disk_gib = 24, host_id = 13, role = "controlplane" }
+    worker1 = { ram_mib = 4096, disk_gib = 32, host_id = 21, role = "worker" }
+    worker2 = { ram_mib = 4096, disk_gib = 32, host_id = 22, role = "worker" }
+  }
+
+  validation {
+    condition = alltrue([for node in values(var.talos_nodes) :
+      node.host_id >= 2 && node.host_id <= 253 && floor(node.host_id) == node.host_id &&
+      contains(["controlplane", "worker"], node.role)
+    ]) && length(distinct([for node in values(var.talos_nodes) : node.host_id])) == length(var.talos_nodes)
+    error_message = "The nodes need unique LAN host IDs between 2 and 253 and valid Talos roles."
   }
 }

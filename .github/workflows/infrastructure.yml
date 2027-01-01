@@ -47,3 +47,16 @@ jobs:
           sudo apt-get install -y wireguard-tools nftables dnsmasq-base dnsutils python3-jinja2 python3-yaml
       - name: Test real tunnels, forwarding, firewall and DNS
         run: sudo /usr/bin/python3 tests/network_namespaces.py
+
+  windows-syntax:
+    name: Parse Windows PowerShell automation
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Parse scripts using Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/validate-powershell.ps1

@@ -18,12 +18,35 @@ locals {
   uplink_mac   = format("52:54:00:%s:01:01", var.mac_group)
   lan_mac      = format("52:54:00:%s:02:01", var.mac_group)
   nodes        = var.talos_iso == null ? {} : var.talos_nodes
+  node_inventory = {
+    for name, node in local.nodes : name => {
+      name    = "${var.name_prefix}-${name}"
+      address = cidrhost(var.lan_address, node.host_id)
+      mac     = format("52:54:00:%s:03:%02x", var.mac_group, node.host_id)
+      role    = node.role
+    }
+  }
 }
 
-# Omit host addressing and DHCP. The gateway owns the LAN address.
+# During Talos maintenance boot, DHCP provisions only the known VM MAC addresses.
+# The installed machines switch to static addressing via the Ubuntu gateway.
 resource "libvirt_network" "lan" {
   name      = "${var.name_prefix}-lan"
   autostart = true
+  dns       = length(local.nodes) == 0 ? null : { enable = "no" }
+
+  ips = length(local.nodes) == 0 ? null : [{
+    address = cidrhost(var.lan_address, 254)
+    prefix  = 24
+    dhcp    = { hosts = [for node in local.node_inventory : { mac = node.mac, ip = node.address }] }
+  }]
+
+  lifecycle {
+    precondition {
+      condition     = split("/", var.lan_address)[0] == cidrhost(var.lan_address, 1)
+      error_message = "Allocate the first usable IP of the /24 to the gateway."
+    }
+  }
 }
 
 resource "libvirt_volume" "ubuntu" {
@@ -166,10 +189,17 @@ resource "libvirt_domain" "talos" {
   memory_unit = "MiB"
   running     = false
   autostart   = false
+  cpu         = { mode = "host-passthrough" }
+  features    = { acpi = true, apic = {} }
+
+  lifecycle {
+    ignore_changes = [running]
+  }
 
   os = {
     type         = "hvm"
     type_arch    = "x86_64"
+    type_machine = "q35"
     boot_devices = [{ dev = "hd" }, { dev = "cdrom" }]
   }
 
@@ -189,6 +219,7 @@ resource "libvirt_domain" "talos" {
       }
     ]
     interfaces = [{
+      mac    = { address = local.node_inventory[each.key].mac }
       model  = { type = "virtio" }
       source = { network = { network = libvirt_network.lan.name } }
     }]
@@ -206,4 +237,8 @@ output "gateway_uplink_mac" {
 
 output "lan_network" {
   value = libvirt_network.lan.name
+}
+
+output "talos_nodes" {
+  value = local.node_inventory
 }

@@ -1,0 +1,75 @@
+- name: Install the hub k3s server
+  hosts: k3s_hub
+  become: true
+  vars:
+    lab_k3s_version: v1.36.8+k3s1
+    lab_k3s_release: "https://github.com/k3s-io/k3s/releases/download/{{ lab_k3s_version | urlencode }}"
+  tasks:
+    - name: Require the dedicated AMD64 hub
+      ansible.builtin.assert:
+        that:
+          - lab_k3s_hub | default(false) | bool
+          - ansible_facts.architecture == 'x86_64'
+          - "'wg0' in ansible_facts.interfaces"
+          - ansible_facts.wg0.ipv4.address == '10.200.0.1'
+
+    - name: Create k3s and local installer directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: [/etc/rancher/k3s, /usr/local/libexec]
+
+    - name: Install the pinned k3s binary
+      ansible.builtin.get_url:
+        url: "{{ lab_k3s_release }}/k3s"
+        checksum: "sha256:{{ lab_k3s_release }}/sha256sum-amd64.txt"
+        dest: /usr/local/bin/k3s
+        mode: "0755"
+      notify: Restart k3s
+
+    - name: Copy the hub cluster configuration
+      ansible.builtin.copy:
+        src: config.yml
+        dest: /etc/rancher/k3s/config.yaml
+        owner: root
+        group: root
+        mode: "0600"
+      notify: Restart k3s
+
+    - name: Download the installer from the same release tag
+      ansible.builtin.get_url:
+        url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ lab_k3s_version | urlencode }}/install.sh"
+        dest: /usr/local/libexec/hybrid-lab-install-k3s.sh
+        mode: "0700"
+
+    - name: Register the systemd service using the verified local binary
+      ansible.builtin.command:
+        argv: [/usr/local/libexec/hybrid-lab-install-k3s.sh, server]
+        creates: /etc/systemd/system/k3s.service
+      environment:
+        INSTALL_K3S_SKIP_DOWNLOAD: "true"
+        INSTALL_K3S_VERSION: "{{ lab_k3s_version }}"
+
+    - name: Enable the hub service
+      ansible.builtin.systemd_service:
+        name: k3s.service
+        daemon_reload: true
+        enabled: true
+        state: started
+
+    - name: Apply the pending hub service changes
+      ansible.builtin.meta: flush_handlers
+
+    - name: Check the hub Kubernetes API
+      ansible.builtin.command: /usr/local/bin/k3s kubectl get --raw=/readyz
+      register: lab_k3s_ready
+      changed_when: false
+      retries: 24
+      delay: 5
+      until: lab_k3s_ready.rc == 0
+  handlers:
+    - name: Restart k3s
+      ansible.builtin.systemd_service:
+        name: k3s.service
+        state: restarted

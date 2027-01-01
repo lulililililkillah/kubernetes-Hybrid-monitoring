@@ -1,0 +1,16 @@
+apiVersion: operator.tigera.io/v1
+kind: Installation
+metadata:
+  name: default
+spec:
+  serviceCIDRs: ["10.51.0.0/16"]
+  calicoNetwork:
+    windowsDataplane: HNS
+    bgp: Disabled
+    ipPools:
+      - name: windows-site-ipv4
+        blockSize: 26
+        cidr: 10.41.0.0/16
+        encapsulation: VXLAN
+        natOutgoing: Enabled
+        nodeSelector: all()
