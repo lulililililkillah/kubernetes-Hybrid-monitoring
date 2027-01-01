@@ -12,7 +12,8 @@ This lab covers the design, operation, testing, and recovery of a distributed Ku
 
 ## Architecture diagram
 
-<img width="1201" height="845" alt="image" src="https://github.com/user-attachments/assets/c4b4119e-93f5-4711-9703-59bb09e66f2c" />
+<img width="1304" height="1080" alt="2cd3f00649727494f85b87ff3aa3067b" src="https://github.com/user-attachments/assets/ca65619d-c7fa-4e54-ba49-b71d0eb2b22d" />
+
 
 
 The reference sketch predates the VMware Workstation Pro decision. The [current architecture](00-architecture/README.md) lists the deployment choices, including VMware for the Windows host, two initial Linux workers, and Calico VXLAN.
