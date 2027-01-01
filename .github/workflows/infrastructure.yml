@@ -1,0 +1,49 @@
+name: Infrastructure
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate automation and infrastructure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Set up OpenTofu
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: '1.13.14'
+          tofu_wrapper: false
+      - name: Install automation dependencies
+        run: python3 -m pip install -r automation/requirements.txt
+      - name: Run local validation
+        run: bash tests/validate.sh
+
+  routed-network:
+    name: Test WireGuard routing in Linux namespaces
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install network test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wireguard-tools nftables dnsmasq-base dnsutils python3-jinja2 python3-yaml
+      - name: Test real tunnels, forwarding, firewall and DNS
+        run: sudo /usr/bin/python3 tests/network_namespaces.py

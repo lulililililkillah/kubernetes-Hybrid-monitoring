@@ -1,0 +1,16 @@
+# Replace both documented example MAC addresses with the actual VMware adapter MACs.
+network:
+  version: 2
+  ethernets:
+    uplink:
+      match:
+        macaddress: "00:50:56:00:00:01"
+      set-name: labwan0
+      dhcp4: true
+    private:
+      match:
+        macaddress: "00:50:56:00:00:02"
+      set-name: lablan0
+      addresses:
+        - 10.20.0.1/24
+      dhcp4: false

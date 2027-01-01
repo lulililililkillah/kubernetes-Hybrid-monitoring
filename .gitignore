@@ -1,0 +1,10 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.auto.tfvars
+*.local.tfvars
+*.retry
+__pycache__/
+.venv/
+lab.local/

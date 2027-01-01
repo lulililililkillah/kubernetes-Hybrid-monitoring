@@ -1,0 +1,21 @@
+# Managed by automation/network/configure.yml
+[Interface]
+Address = {{ lab_node.overlay }}/24
+MTU = {{ lab_wg_mtu }}
+PrivateKey = {{ lab_key.content | b64decode | trim }}
+{% if lab_site == 'hub' %}
+ListenPort = {{ lab_wg_port }}
+{% for peer in lab_peer_sites %}
+
+[Peer]
+PublicKey = {{ lab_peer_public_keys[peer] }}
+AllowedIPs = {{ lab_topology[peer].overlay }}/32, {{ lab_topology[peer].lan }}
+{% endfor %}
+{% else %}
+
+[Peer]
+PublicKey = {{ lab_peer_public_keys.hub }}
+AllowedIPs = {{ lab_topology.hub.overlay }}/32, {{ lab_topology['windows' if lab_site == 'linux' else 'linux'].overlay }}/32, {{ lab_topology['windows' if lab_site == 'linux' else 'linux'].lan }}
+Endpoint = {{ lab_hub_endpoint }}:{{ lab_wg_port }}
+PersistentKeepalive = {{ lab_wg_keepalive }}
+{% endif %}

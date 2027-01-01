@@ -1,0 +1,16 @@
+# Listen on the approved lab addresses as interfaces appear.
+bind-dynamic
+except-interface=lo
+listen-address={{ lab_node.overlay }}{% if lab_site != 'hub' %},{{ lab_node.gateway }}{% endif %}
+
+no-resolv
+no-hosts
+{% for upstream in lab_dns_upstreams %}
+server={{ upstream }}
+{% endfor %}
+local=/lab.test/
+server=/ad.lab.test/{{ lab_dc_ipv4 }}
+host-record=oidc.lab.test,{{ lab_topology.hub.overlay }}
+host-record=telemetry.lab.test,{{ lab_topology.hub.overlay }}
+host-record=shop.lab.test,{{ lab_shop_ipv4 }}
+host-record=invoice.lab.test,{{ lab_invoice_ipv4 }}

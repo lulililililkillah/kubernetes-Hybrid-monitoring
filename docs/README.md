@@ -36,8 +36,8 @@ The reference sketch predates the VMware Workstation Pro decision. The [current 
 | Phase | Work | Status |
 |---|---|---|
 | 00 | [Inventory and architecture decisions](phases/00-inventory/README.md) | First tasks ready for joint review |
-| 01 | WireGuard network | Planned |
-| 02 | Infrastructure as code | Planned |
+| 01 | [WireGuard network](phases/01-wireguard-network/README.md) | Ready for joint integration |
+| 02 | [Infrastructure as code](phases/02-infrastructure-as-code/README.md) | Ready for joint review |
 | 03 | Active Directory and PKI | Planned |
 | 04 | Three Kubernetes clusters | Planned |
 | 05 | GitOps and secrets | Planned |
@@ -50,7 +50,7 @@ The reference sketch predates the VMware Workstation Pro decision. The [current 
 | 12 | Chaos and game days | Planned |
 | 13 | Capstone | Planned |
 
-Both leads review the architecture and Phase 00 before proceeding. Later reviews cover two or three phases at a time. Runbooks, game days, journal templates, and the glossary follow in later batches. The final audit checks links, addresses, versions, and command-based acceptance tests.
+Both leads review the Phase 01–02 automation and validation evidence before starting Phase 03. Later reviews cover two or three phases at a time. Runbooks, game days, journal templates, and the glossary follow in later batches. The final audit checks links, addresses, versions, and command-based acceptance tests.
 
 ## Capstone
 

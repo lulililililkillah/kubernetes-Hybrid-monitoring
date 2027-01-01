@@ -1,0 +1,10 @@
+lab_hub_endpoint: 203.0.113.10
+# Use reachable recursive DNS servers permitted by each site's network policy.
+lab_dns_upstreams:
+  - 1.1.1.1
+  - 9.9.9.9
+lab_peer_public_keys:
+  hub: REPLACE_WITH_HUB_PUBLIC_KEY
+  linux: REPLACE_WITH_LINUX_GATEWAY_PUBLIC_KEY
+  # Add the Windows key after its gateway is ready for enrollment.
+  # windows: REPLACE_WITH_WINDOWS_GATEWAY_PUBLIC_KEY
