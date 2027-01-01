@@ -1,0 +1,19 @@
+lab_topology:
+  hub:
+    overlay: 10.200.0.1
+  linux:
+    overlay: 10.200.0.2
+    lan: 10.10.0.0/24
+    gateway: 10.10.0.1
+  windows:
+    overlay: 10.200.0.3
+    lan: 10.20.0.0/24
+    gateway: 10.20.0.1
+
+lab_invoice_ipv4: 10.20.0.21
+lab_shop_ipv4: 10.10.0.30
+lab_dc_ipv4: 10.20.0.10
+lab_files_ipv4: 10.20.0.12
+lab_wg_port: 51820
+lab_wg_mtu: 1380
+lab_wg_keepalive: 25

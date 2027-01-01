@@ -1,0 +1,48 @@
+- name: Prepare WireGuard identities on dedicated Ubuntu routers
+  hosts: wireguard_lab
+  become: true
+  tasks:
+    - name: Install WireGuard tools
+      ansible.builtin.apt:
+        name: wireguard-tools
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Protect the WireGuard configuration directory
+      ansible.builtin.file:
+        path: /etc/wireguard
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Generate a private key on the router
+      ansible.builtin.shell:
+        cmd: |
+          umask 077
+          key_file=$(mktemp /etc/wireguard/.lab-key.XXXXXX) || exit 1
+          trap 'rm -f "$key_file"' EXIT
+          wg genkey > "$key_file" && ln "$key_file" /etc/wireguard/lab.key
+        creates: /etc/wireguard/lab.key
+      no_log: true
+
+    - name: Load the private key for local public key derivation
+      ansible.builtin.slurp:
+        src: /etc/wireguard/lab.key
+      register: lab_key
+      no_log: true
+
+    - name: Derive the public key
+      ansible.builtin.command:
+        argv: [wg, pubkey]
+        stdin: "{{ lab_key.content | b64decode | trim }}"
+      register: lab_public
+      changed_when: false
+      no_log: true
+      when: not ansible_check_mode
+
+    - name: Display the public key for the peer inventory
+      ansible.builtin.debug:
+        msg: "{{ lab_site }}: {{ lab_public.stdout }}"
+      when: not ansible_check_mode

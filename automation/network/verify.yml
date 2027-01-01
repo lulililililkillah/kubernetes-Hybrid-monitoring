@@ -1,0 +1,47 @@
+- name: Verify live lab routers
+  hosts: wireguard_lab
+  become: true
+  vars_files:
+    - topology.yml
+  vars:
+    lab_node: "{{ lab_topology[lab_site] }}"
+    lab_targets: "{{ lab_topology.keys() | difference([lab_site]) | sort }}"
+  tasks:
+    - name: Read the installed WireGuard IPv4 address
+      ansible.builtin.command: ip -o -4 address show dev wg0
+      changed_when: false
+      register: lab_wireguard_address
+
+    - name: Verify the site's overlay address
+      ansible.builtin.assert:
+        that: (lab_node.overlay + '/24') in lab_wireguard_address.stdout
+
+    - name: Check the live firewall table
+      ansible.builtin.command: nft list table inet hybrid_lab
+      changed_when: false
+
+    - name: Check IPv4 forwarding
+      ansible.builtin.command: sysctl -n net.ipv4.ip_forward
+      register: lab_ipv4_forwarding
+      changed_when: false
+      failed_when: lab_ipv4_forwarding.stdout != '1'
+
+    - name: Check the local lab DNS record
+      ansible.builtin.command:
+        argv: [dig, "+short", "+time=2", "+tries=1", "@{{ lab_node.overlay }}", oidc.lab.test, A]
+      register: lab_dns
+      changed_when: false
+      failed_when: lab_dns.stdout | trim != lab_topology.hub.overlay
+
+    - name: Check each remote site's overlay, including MTU at 1380
+      ansible.builtin.command:
+        argv: [ping, "-4", "-I", wg0, "-M", do, "-s", "{{ lab_wg_mtu - 28 }}", "-c", "3", "-W", "2", "{{ lab_topology[item].overlay }}"]
+      changed_when: false
+      loop: "{{ lab_targets }}"
+
+    - name: Verify private LAN gateway routing from the spoke LAN source
+      ansible.builtin.command:
+        argv: [ping, "-4", "-I", "{{ lab_node.gateway }}", "-c", "3", "-W", "2", "{{ lab_topology[item].gateway }}"]
+      changed_when: false
+      loop: "{{ lab_targets | reject('equalto', 'hub') | list }}"
+      when: lab_site != 'hub'

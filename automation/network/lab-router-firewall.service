@@ -1,0 +1,13 @@
+[Unit]
+Description=Hybrid lab router firewall
+Wants=network-pre.target
+Before=network-pre.target wg-quick@wg0.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft --file /etc/hybrid-lab/router.nft
+ExecReload=/usr/sbin/nft --file /etc/hybrid-lab/router.nft
+
+[Install]
+WantedBy=multi-user.target

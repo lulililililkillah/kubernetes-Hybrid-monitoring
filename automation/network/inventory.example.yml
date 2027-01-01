@@ -1,0 +1,20 @@
+all:
+  children:
+    wireguard_lab:
+      hosts:
+        hub:
+          ansible_host: 203.0.113.10
+          ansible_user: ubuntu
+          lab_site: hub
+        linux-gateway:
+          ansible_host: 192.0.2.2
+          ansible_user: labadmin
+          lab_site: linux
+          lab_lan_interface: lablan0
+          lab_wan_interface: labwan0
+        windows-gateway:
+          ansible_host: 192.0.2.3
+          ansible_user: labadmin
+          lab_site: windows
+          lab_lan_interface: lablan0
+          lab_wan_interface: labwan0

@@ -1,0 +1,66 @@
+# Replace only this table in one transaction.
+add table inet hybrid_lab
+delete table inet hybrid_lab
+
+table inet hybrid_lab {
+    chain input {
+        type filter hook input priority filter; policy accept;
+        iifname "wg0" ct state established,related accept
+        iifname "wg0" ip protocol icmp accept
+{% if lab_site == 'hub' %}
+        iifname "wg0" ip saddr {{ lab_topology.linux.overlay }} tcp dport 22 accept
+        iifname "wg0" ip saddr { {{ lab_topology.linux.lan }}, {{ lab_topology.windows.lan }}, {{ lab_topology.linux.overlay }}, {{ lab_topology.windows.overlay }} } tcp dport { 53, 443 } accept
+        iifname "wg0" ip saddr { {{ lab_topology.linux.lan }}, {{ lab_topology.windows.lan }}, {{ lab_topology.linux.overlay }}, {{ lab_topology.windows.overlay }} } udp dport 53 accept
+{% else %}
+        iifname "{{ lab_lan_interface }}" ct state established,related accept
+        iifname "{{ lab_lan_interface }}" ip saddr {{ lab_node.lan }} ip protocol icmp accept
+        iifname "{{ lab_lan_interface }}" ip saddr {{ lab_node.lan }} tcp dport 53 accept
+        iifname "{{ lab_lan_interface }}" ip saddr {{ lab_node.lan }} udp dport 53 accept
+        iifname "{{ lab_lan_interface }}" counter drop
+{% endif %}
+        iifname "wg0" counter drop
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy accept;
+        ct state established,related accept
+{% if lab_site == 'hub' %}
+        iifname "wg0" oifname "wg0" ip protocol icmp accept
+        iifname "wg0" oifname "wg0" ip saddr {{ lab_topology.linux.lan }} ip daddr {{ lab_invoice_ipv4 }} tcp dport 443 accept
+        iifname "wg0" oifname "wg0" ip saddr { {{ lab_topology.linux.lan }}, {{ lab_topology.linux.overlay }} } ip daddr {{ lab_dc_ipv4 }} tcp dport 53 accept
+        iifname "wg0" oifname "wg0" ip saddr { {{ lab_topology.linux.lan }}, {{ lab_topology.linux.overlay }} } ip daddr {{ lab_dc_ipv4 }} udp dport 53 accept
+        iifname "wg0" oifname "wg0" ip saddr {{ lab_topology.windows.lan }} ip daddr {{ lab_shop_ipv4 }} tcp dport 443 accept
+{% else %}
+        iifname "{{ lab_lan_interface }}" oifname "wg0" ip saddr {{ lab_node.lan }} ip protocol icmp accept
+        iifname "wg0" oifname "{{ lab_lan_interface }}" ip daddr {{ lab_node.lan }} ip protocol icmp accept
+        iifname "{{ lab_lan_interface }}" oifname "wg0" ip saddr {{ lab_node.lan }} ip daddr {{ lab_topology.hub.overlay }} tcp dport { 53, 443 } accept
+        iifname "{{ lab_lan_interface }}" oifname "wg0" ip saddr {{ lab_node.lan }} ip daddr {{ lab_topology.hub.overlay }} udp dport 53 accept
+{% if lab_site == 'linux' %}
+        iifname "{{ lab_lan_interface }}" oifname "wg0" ip saddr {{ lab_node.lan }} ip daddr {{ lab_invoice_ipv4 }} tcp dport 443 accept
+        iifname "{{ lab_lan_interface }}" oifname "wg0" ip saddr {{ lab_node.lan }} ip daddr {{ lab_dc_ipv4 }} tcp dport 53 accept
+        iifname "{{ lab_lan_interface }}" oifname "wg0" ip saddr {{ lab_node.lan }} ip daddr {{ lab_dc_ipv4 }} udp dport 53 accept
+        iifname "wg0" oifname "{{ lab_lan_interface }}" ip saddr {{ lab_topology.windows.lan }} ip daddr {{ lab_shop_ipv4 }} tcp dport 443 accept
+{% else %}
+        iifname "wg0" oifname "{{ lab_lan_interface }}" ip saddr {{ lab_topology.linux.lan }} ip daddr {{ lab_invoice_ipv4 }} tcp dport 443 accept
+        iifname "wg0" oifname "{{ lab_lan_interface }}" ip saddr {{ lab_topology.hub.overlay }} ip daddr {{ lab_dc_ipv4 }} tcp dport 636 accept
+        iifname "wg0" oifname "{{ lab_lan_interface }}" ip saddr { {{ lab_topology.hub.overlay }}, {{ lab_topology.linux.lan }}, {{ lab_topology.linux.overlay }} } ip daddr {{ lab_dc_ipv4 }} tcp dport 53 accept
+        iifname "wg0" oifname "{{ lab_lan_interface }}" ip saddr { {{ lab_topology.hub.overlay }}, {{ lab_topology.linux.lan }}, {{ lab_topology.linux.overlay }} } ip daddr {{ lab_dc_ipv4 }} udp dport 53 accept
+        iifname "{{ lab_lan_interface }}" oifname "wg0" ip saddr {{ lab_node.lan }} ip daddr {{ lab_shop_ipv4 }} tcp dport 443 accept
+{% endif %}
+        iifname "{{ lab_lan_interface }}" oifname "{{ lab_wan_interface }}" ip saddr {{ lab_node.lan }} ip daddr { 10.0.0.0/8, 100.64.0.0/10, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 } counter drop
+        iifname "{{ lab_lan_interface }}" oifname "{{ lab_wan_interface }}" ip saddr {{ lab_node.lan }} tcp dport { 80, 443 } accept
+        iifname "{{ lab_lan_interface }}" oifname "{{ lab_wan_interface }}" ip saddr {{ lab_node.lan }} udp dport 123 accept
+        iifname "{{ lab_lan_interface }}" counter drop
+        oifname "{{ lab_lan_interface }}" counter drop
+{% endif %}
+        iifname "wg0" counter drop
+        oifname "wg0" counter drop
+    }
+{% if lab_site != 'hub' %}
+
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        iifname "{{ lab_lan_interface }}" oifname "{{ lab_wan_interface }}" ip saddr {{ lab_node.lan }} masquerade
+    }
+{% endif %}
+}
