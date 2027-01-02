@@ -57,6 +57,8 @@ if rest[:2] == ["delete", "namespace"]:
     sys.exit(0)
 
 if rest[:2] == ["get", "namespace"]:
+    if mode == "get_warns":
+        print("Warning: simulated API warning", file=sys.stderr)
     if state.get("namespace"):
         print("namespace/" + state["namespace"])
     sys.exit(0)
@@ -76,7 +78,7 @@ if rest[:1] == ["-n"]:
         sys.exit(0)
     if command[:1] == ["wait"] and "pod/smoke-client" in command:
         if mode in ("fail_probe", "fail_probe_cleanup_fails"):
-            fail("timed out waiting for the condition")
+            fail("timed out waiting for the condition", 37)
         sys.exit(0)
     if command[:1] == ["get"] and "pods" in command:
         print("NAME PHASE")
@@ -132,9 +134,17 @@ class VerifyLinuxCleanupTests(unittest.TestCase):
         self.assertEqual(len(deletes), 1)
         self.assertIn("--ignore-not-found", deletes[0])
         self.assertIn("--wait=true", deletes[0])
+        self.assertIn("--request-timeout=20s", deletes[0])
         gets = [args for args in self.invocations()
                 if args[4:6] == ["get", "namespace"] and "--ignore-not-found" in args]
         self.assertEqual(len(gets), 1)
+
+    def test_absent_namespace_with_api_warning_still_passes(self):
+        result = self.run_script("get_warns")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("simulated API warning", result.stderr)
+        self.assertIn("temporary namespace cleanup", result.stdout)
+        self.assertIsNone(self.namespace_state())
 
     def test_verifies_delayed_namespace_deletion(self):
         result = self.run_script("delete_delayed")
@@ -147,7 +157,7 @@ class VerifyLinuxCleanupTests(unittest.TestCase):
 
     def test_failed_probe_cleans_up_and_preserves_failure(self):
         result = self.run_script("fail_probe")
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 37)
         self.assertNotIn("PASS:", result.stdout)
         self.assertIsNone(self.namespace_state())
         self.assertEqual(len(self.delete_invocations()), 1)
@@ -166,7 +176,7 @@ class VerifyLinuxCleanupTests(unittest.TestCase):
 
     def test_failed_probe_preserves_original_status_when_cleanup_fails(self):
         result = self.run_script("fail_probe_cleanup_fails")
-        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.returncode, 37)
         self.assertNotIn("PASS:", result.stdout)
         self.assertIn("could not delete namespace", result.stderr)
 

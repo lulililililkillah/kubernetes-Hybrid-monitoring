@@ -44,23 +44,23 @@ printf '\n'
 cleanup_namespace() {
     local output found
     if ! output=$("${kubectl_lab[@]}" delete namespace "$namespace" \
-        --ignore-not-found --wait=true --timeout=2m 2>&1); then
+        --ignore-not-found --wait=true --timeout=2m --request-timeout=20s 2>&1); then
         printf 'FAIL: could not delete namespace %s: %s\n' "$namespace" "$output" >&2
         return 1
     fi
     if ! found=$("${kubectl_lab[@]}" get namespace "$namespace" \
-        --ignore-not-found -o name 2>&1); then
-        printf 'FAIL: could not verify deletion of namespace %s: %s\n' "$namespace" "$found" >&2
+        --ignore-not-found -o name --request-timeout=20s); then
+        printf 'FAIL: could not verify deletion of namespace %s.\n' "$namespace" >&2
         return 1
     fi
     if [[ -n "$found" ]]; then
-        if ! "${kubectl_lab[@]}" wait --for=delete "namespace/$namespace" --timeout=2m >/dev/null 2>&1; then
+        if ! "${kubectl_lab[@]}" wait --for=delete "namespace/$namespace" --timeout=2m --request-timeout=20s >/dev/null; then
             printf 'FAIL: namespace %s was not deleted within the timeout.\n' "$namespace" >&2
             return 1
         fi
         if ! found=$("${kubectl_lab[@]}" get namespace "$namespace" \
-            --ignore-not-found -o name 2>&1); then
-            printf 'FAIL: could not verify deletion of namespace %s: %s\n' "$namespace" "$found" >&2
+            --ignore-not-found -o name --request-timeout=20s); then
+            printf 'FAIL: could not verify deletion of namespace %s.\n' "$namespace" >&2
             return 1
         fi
         if [[ -n "$found" ]]; then
@@ -97,11 +97,12 @@ fi
 "${kubectl_lab[@]}" -n "$namespace" run smoke-client --image "$client_image" --restart=Never \
     --override-type=strategic --overrides="$client_overrides" \
     --command -- sh -ec 'nslookup -type=A "$1." && wget -T 5 -qO- "http://$1:8080/hostname" && echo' sh "$service_host"
-if ! "${kubectl_lab[@]}" -n "$namespace" wait --for=jsonpath='{.status.phase}'=Succeeded pod/smoke-client --timeout=3m; then
-    "${kubectl_lab[@]}" -n "$namespace" get pods -o wide
+"${kubectl_lab[@]}" -n "$namespace" wait --for=jsonpath='{.status.phase}'=Succeeded pod/smoke-client --timeout=3m || {
+    probe_status=$?
+    "${kubectl_lab[@]}" -n "$namespace" get pods -o wide || true
     "${kubectl_lab[@]}" -n "$namespace" logs smoke-client || true
-    exit 1
-fi
+    exit "$probe_status"
+}
 "${kubectl_lab[@]}" -n "$namespace" logs smoke-client
 if (( $# == 4 )); then
     "${kubectl_lab[@]}" -n "$namespace" get pods \
