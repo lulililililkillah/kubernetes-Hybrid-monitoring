@@ -24,6 +24,8 @@ See the [validation record](validation.md) for the observed results, VM console 
 
 See the [private bridge and capacity follow-up](private-bridge.md) for the Fedora forwarding fix, live packet evidence, and five-node trial.
 
+See the [permanent Linux cutover](linux-cutover.md) for the deployment record, evidence and rollback steps.
+
 See the [AWS pilot record](aws-pilot.md) for the approved bundle, provisioning evidence, and private-access handoff.
 
 ## Rollback

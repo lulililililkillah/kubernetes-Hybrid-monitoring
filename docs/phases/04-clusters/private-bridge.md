@@ -63,7 +63,7 @@ The retained Ubuntu cloud QCOW2 and Talos ISO matched the Phase 02 checksums. Op
 
 ![Fedora terminal showing the saved create-only plan, planned Talos addresses, and a fresh filesystem capacity check](../../evidence/phase-04-permanent-linux-plan.png)
 
-The permanent network and the running trial use the same `10.10.0.0/24` prefix and gateway address. For the cutover, retain a tested hub management path while taking the trial LAN out of service. Verify the new gateway's management identity, install the bridge rule for the new libvirt bridge, and carry over or re-enroll the Linux WireGuard peer. Verify private hub SSH from that gateway before retiring the existing jump path. Apply the permanent cluster plan after confirming the storage gate and isolated LAN address ownership.
+The permanent network and the trial use the same `10.10.0.0/24` prefix and gateway address. The [permanent cutover](linux-cutover.md) records when the trial LAN was stopped, how private AWS access was preserved, and how to restore the trial if needed.
 
 ### Resume on the Fedora controller
 

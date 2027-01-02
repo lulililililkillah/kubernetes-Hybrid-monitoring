@@ -121,6 +121,8 @@ resource "libvirt_domain" "gateway" {
   vcpu        = 2
   running     = true
   autostart   = false
+  cpu         = { mode = "host-passthrough" }
+  features    = { acpi = true }
 
   os = {
     type         = "hvm"

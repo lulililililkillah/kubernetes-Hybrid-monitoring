@@ -26,5 +26,5 @@ The captured rerun received one of two 1380-byte replies from the hub and both r
 ## Local handoff
 
 - Work from the Fedora controller. The protected directory `lab.local/aws-pilot/` contains `pilot.tfstate`, the active `pilot-private.local.tfvars.json` with `bootstrap_ssh=false`, the verified host keys, and the operator RSA key. Use the `homelab-aws` profile and `eu-west-3`. Preserve the state before any later apply or teardown.
-- Use `ssh -F lab.local/aws-pilot/ssh-config hybrid-lab-hub` for management and the [k3s acceptance commands](verify.md#aws-hub) to repeat the health checks. The Linux gateway must be online for this jump path.
+- Use `ssh -F lab.local/aws-pilot/ssh-config hybrid-lab-hub` for management and the [k3s acceptance commands](verify.md#aws-hub) to repeat the health checks. The jump path now uses the [permanent Linux gateway](linux-cutover.md#gateway-setup). Its cutover rerun passed.
 - Complete the Windows peer enrollment and [three-site verification](../01-wireguard-network/verify.md) when the Windows site is available. The pilot is running at the approved bundle rate.

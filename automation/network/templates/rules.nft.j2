@@ -16,6 +16,12 @@ table inet hybrid_lab {
         iifname "{{ lab_lan_interface }}" ip saddr {{ lab_node.lan }} ip protocol icmp accept
         iifname "{{ lab_lan_interface }}" ip saddr {{ lab_node.lan }} tcp dport 53 accept
         iifname "{{ lab_lan_interface }}" ip saddr {{ lab_node.lan }} udp dport 53 accept
+{% if lab_lan_serve_ntp | default(false) %}
+        iifname "{{ lab_lan_interface }}" ip saddr {{ lab_node.lan }} udp dport 123 accept
+{% endif %}
+{% if lab_lan_serve_image_cache | default(false) %}
+        iifname "{{ lab_lan_interface }}" ip saddr {{ lab_node.lan }} tcp dport 12000 accept
+{% endif %}
         iifname "{{ lab_lan_interface }}" counter drop
 {% endif %}
         iifname "wg0" counter drop

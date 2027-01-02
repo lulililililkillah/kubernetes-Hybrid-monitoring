@@ -1,5 +1,7 @@
 # Linux lead — Talos and the AWS hub
 
+For the deployed cluster, use the [permanent cutover record](linux-cutover.md) and [live acceptance checks](verify.md#linux-kvm-controller). The steps below are for an initial installation.
+
 ## Boot Talos into maintenance mode
 
 On the **physical Linux controller** as the **Linux lead**, start from the repository root. Finish the Phase 02 storage, routing and image checks. Add the pinned Talos ISO to the libvirt variables and apply the reviewed plan. The libvirt stack creates an isolated Layer 2 network. With Talos guests configured, the bridge reserves `10.10.0.254` for host management and offers DHCP only to the known Talos MAC addresses. The node configs switch to static addresses with the Ubuntu gateway at `10.10.0.1` after installation.
