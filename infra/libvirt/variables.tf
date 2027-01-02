@@ -9,6 +9,12 @@ variable "uplink_network" {
   description = "An existing NAT network with DHCP for the Ubuntu gateway."
 }
 
+variable "guest_autostart" {
+  type        = bool
+  default     = false
+  description = "Opt in to host-boot autostart for this stack's gateway and Talos guests."
+}
+
 variable "name_prefix" {
   type    = string
   default = "hybrid-lab"
