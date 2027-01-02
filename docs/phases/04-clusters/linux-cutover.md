@@ -42,7 +42,7 @@ All five nodes accepted the steady-state Talos configuration without a reboot. I
 
 ![Libvirt console showing the first permanent control plane running with a healthy kubelet and holding the API VIP](../../evidence/phase-04-linux-permanent-talos-ready.png)
 
-The six permanent disks allocated **10.72 GiB** in total at acceptance. Immediately after the install and probe, the shared filesystem had **148.38 GiB free**, down from the **161.13 GiB** preflight reading above (a **12.75 GiB** difference across the permanent build). The earlier trial-phase readings of **162.41 GiB** and about **156 GiB** in [private-bridge.md](private-bridge.md#storage-gate) precede this cutover. The 160 GiB target applied to the pre-build reading. The post-apply OpenTofu plan reported no changes, and the Fedora bridge rule service was active.
+The six permanent disks allocated **10.72 GiB** in total at acceptance. Immediately after the install and probe, the shared filesystem had **148.38 GiB free**, down from the **161.13 GiB** preflight reading above (a **12.75 GiB** drop in free space across the shared filesystem during the build). The earlier trial-phase readings of **162.41 GiB** and about **156 GiB** in [private-bridge.md](private-bridge.md#storage-gate) precede this cutover. The 160 GiB target applied to the pre-build reading. The post-apply OpenTofu plan reported no changes, and the Fedora bridge rule service was active.
 
 ![Visible Fedora terminal showing thin disk allocation, free space, the active bridge and the saved no-change plan result](../../evidence/phase-04-linux-permanent-storage.png)
 
