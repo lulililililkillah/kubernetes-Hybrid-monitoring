@@ -15,7 +15,8 @@ for playbook in automation/kubeadm/prepare-linux.yml automation/k3s/install.yml;
 done
 
 for script in automation/talos/install-cilium.sh automation/kubeadm/install-calico.sh \
-              automation/kubeadm/install-windows-proxy.sh automation/cluster-checks/verify-linux.sh; do
+              automation/kubeadm/install-windows-proxy.sh automation/cluster-checks/verify-linux.sh \
+              automation/network/fedora-libvirt-bridge.sh; do
     bash -n "$script"
 done
 
