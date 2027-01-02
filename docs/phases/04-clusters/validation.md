@@ -38,16 +38,17 @@ The first Helm wait hit its 12-minute deadline while the VM was still receiving 
 
 ![Direct libvirt capture of the running Talos node's monitor after the Cilium rollout](../../evidence/phase-04-talos-monitor.png)
 
-![Controller terminal showing the active node, etcd member, Cilium and Hubble readiness, and a successful live DNS and HTTP probe](../../evidence/phase-04-talos-acceptance.png)
+![Visible Fedora terminal showing the single-node rerun, etcd membership, Cilium and Hubble readiness, and the live DNS and HTTP probe](../../evidence/phase-04-talos-acceptance.png)
 
 The first smoke client resolved the Service through the search path but BusyBox `nslookup` exited nonzero after other suffixes returned NXDOMAIN, so the HTTP command never ran. The probe now queries the absolute IPv4 Service record and uses the qualified hostname for HTTP. The first passing run also emitted Pod Security warnings. The final run used non-root containers, dropped capabilities, and the runtime's default seccomp profile. Its terminal output had no Pod Security warnings.
 
 ### Local handoff
 
-- On the Fedora controller, inspect `hybrid-talos-resume-cp1` with `virsh -c qemu:///system domstate hybrid-talos-resume-cp1`. The new fixture was left running with its installed disk and image cache so the checks can be repeated. The earlier fixture `hybrid-talos-verify-cp1` was returned to its powered-off state.
+- On the Fedora controller, inspect `hybrid-talos-resume-cp1` with `virsh -c qemu:///system domstate hybrid-talos-resume-cp1`. It was powered off after the screenshot rerun. Start it from its installed disk and image cache with `virsh -c qemu:///system start hybrid-talos-resume-cp1` to repeat the checks. The earlier fixture `hybrid-talos-verify-cp1` was also returned to its powered-off state.
 - The fresh fixture's inputs and local logs are under `lab.local/resume-fixture/`. Relative to that directory, the machine configuration directory is `machines/`, the Talos client file is `machines/talosconfig`, and the Kubernetes client file is `kubeconfig`. The pinned local tools are in `lab.local/resume-tools/`. Keep these paths private and outside Git.
 - To resume after the first successful bootstrap, query `talosctl etcd members` and `kubectl get --raw=/readyz` with the fixture's client files. Get the Kubernetes context with `kubectl --kubeconfig lab.local/resume-fixture/kubeconfig config current-context`. Then follow the [Linux acceptance commands](verify.md#linux-kvm-controller), using the fixture's client files and NAT address. If setup stalls while downloading images, inspect `talosctl logs machined` and the Kubernetes pod events after the API becomes reachable.
-- Capture the VM's real dashboard with `virsh -c qemu:///system screenshot hybrid-talos-resume-cp1 /tmp/phase-04-talos-console.png`. The final acceptance image is an offscreen terminal capture of `kubectl`, `talosctl`, and the smoke script running against the fixture. Inspect each image before copying it into `docs/evidence/`.
+- After the rerun, the libvirt ACPI shutdown took time to finish. A Talos shutdown request during that interval reported a drain error as the local Kubernetes API stopped responding. Libvirt then confirmed `shut off (shutdown)`. On the next boot, check scheduling with `kubectl get nodes` and uncordon the disposable fixture if it reports `SchedulingDisabled`.
+- Capture the VM dashboard with `virsh -c qemu:///system screenshot hybrid-talos-resume-cp1 /tmp/phase-04-talos-console.png`. For acceptance evidence, run `kubectl`, `talosctl`, and the smoke script against the fixture in a visible terminal and capture the full terminal window. Inspect each image before copying it into `docs/evidence/`.
 
 ## Repository checks
 
@@ -60,7 +61,7 @@ The first smoke client resolved the Service through the search path but BusyBox 
 
 | Scope | Status |
 |---|---|
-| Permanent Linux cluster | **PENDING.** The host had 75 GiB free in the libvirt image filesystem against the documented 160 GiB target. The lab bridge forwarding issue, three-member etcd, API VIP, and cross-node traffic still require the [full Linux acceptance checks](verify.md#linux-kvm-controller). |
+| Permanent Linux cluster | **PASS.** The [permanent cutover](linux-cutover.md) verified five Ready nodes, three voting etcd members, Cilium and Hubble, and cross-worker DNS and ClusterIP HTTP. Application Gateway API route behavior is still open. |
 | Phase 03 AD DS and PKI | **UNVERIFIED.** Run the [DC01 and hub checks](../03-active-directory-and-pki/verify.md) on the Windows Server 2025 guest and the AWS hub. |
 | Windows-site kubeadm with Calico | **UNVERIFIED.** Verify Windows scheduling, DNS and service connectivity on the [mixed-OS cluster](verify.md#mixed-windows-and-linux-kubeadm-cluster). |
-| AWS hub k3s | **UNVERIFIED.** The [hub acceptance checks](verify.md#aws-hub) require a live Lightsail instance and private WireGuard access. |
+| AWS hub k3s | **PASS for the pilot.** The [Lightsail pilot](aws-pilot.md) passed private Linux WireGuard access, API readiness, embedded etcd snapshot listing, service DNS and ClusterIP HTTP. Windows peer enrollment remains open. |

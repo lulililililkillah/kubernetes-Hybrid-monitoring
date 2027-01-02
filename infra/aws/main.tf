@@ -58,7 +58,7 @@ variable "bootstrap_ssh" {
 }
 
 resource "aws_lightsail_key_pair" "hub" {
-  name       = "hybrid-lab-hub"
+  name       = "hybrid-lab-hub-ssh"
   public_key = var.ssh_public_key
 }
 

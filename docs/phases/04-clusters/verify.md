@@ -5,15 +5,26 @@
 From the repository root on the **physical Linux host** as the **Linux lead**, run:
 
 ```bash
-context=$(kubectl --kubeconfig lab.local/talos-kubeconfig config current-context)
-kubectl --kubeconfig lab.local/talos-kubeconfig get nodes -o wide
-kubectl --kubeconfig lab.local/talos-kubeconfig -n kube-system rollout status daemonset/cilium --timeout=5m
-kubectl --kubeconfig lab.local/talos-kubeconfig -n kube-system rollout status deployment/hubble-relay --timeout=5m
-talosctl --talosconfig lab.local/talos-machines/talosconfig --endpoints 10.10.0.11 --nodes 10.10.0.11 etcd members
-bash automation/cluster-checks/verify-linux.sh lab.local/talos-kubeconfig "$context"
+lab="$PWD/lab.local/linux-permanent"
+config="$lab/kubeconfig"
+context=$(kubectl --kubeconfig "$config" config current-context)
+kubectl --kubeconfig "$config" get --raw=/readyz
+kubectl --kubeconfig "$config" get nodes -o wide
+kubectl --kubeconfig "$config" -n kube-system rollout status daemonset/cilium --timeout=5m
+kubectl --kubeconfig "$config" -n kube-system rollout status deployment/hubble-relay --timeout=5m
+kubectl --kubeconfig "$config" -n kube-system rollout status deployment/coredns --timeout=5m
+talosctl --talosconfig "$lab/talos-machines/talosconfig" --endpoints 10.10.0.11 --nodes 10.10.0.11 etcd members
+bash automation/cluster-checks/verify-linux.sh "$config" "$context"
 ```
 
 Expect five Ready nodes, three etcd members, a ready Cilium pod per node and an available Hubble Relay. The service probe checks API health, DNS and Kubernetes ClusterIP HTTP in a disposable namespace. A one-node fixture verifies those behaviors for one VM. It does not establish three-member quorum or Linux host-to-host forwarding.
+
+To verify cross-node forwarding, pass the hostnames of two distinct Ready Linux workers to the same probe, with the server first and the client second. The probe prints each Pod's assigned node after the HTTP check.
+
+```bash
+bash automation/cluster-checks/verify-linux.sh "$config" "$context" \
+  hybrid-lab-worker1 hybrid-lab-worker2
+```
 
 ## AWS hub
 
@@ -22,7 +33,7 @@ On the **Ubuntu hub**, connected over its private SSH path as the **hub operator
 ```bash
 sudo k3s kubectl get --raw=/readyz
 sudo k3s kubectl get nodes -o wide
-sudo k3s etcd-snapshot list
+sudo k3s etcd-snapshot --config /dev/null list
 ```
 
 Expect an OK API, one Ready node and a working etcd snapshot command. The list may be empty before the first snapshot. Check `/etc/rancher/k3s/config.yaml` locally for `cluster-init: true`, pod subnet `10.42.0.0/16`, and service subnet `10.52.0.0/16`. [K3s embedded etcd snapshot CLI](https://docs.k3s.io/cli/etcd-snapshot)

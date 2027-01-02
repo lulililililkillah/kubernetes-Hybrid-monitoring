@@ -1,5 +1,7 @@
 # Phase 01–02 validation record
 
+The [subsequent Linux follow-up](../04-clusters/private-bridge.md) verified private bridge forwarding and reviewed the permanent libvirt plan. The [AWS pilot record](../04-clusters/aws-pilot.md) covers the deployed Lightsail instance and final public ingress.
+
 Executed on **2027-01-01**. The screenshot is a direct capture of the disposable Ubuntu gateway's QEMU console. The network test used five Linux namespaces inside that VM, including two real WireGuard spokes and their hub. The namespace hub and DNS fixture ran locally.
 
 ![QEMU console showing the live router services and network namespace test results](../../evidence/phase-02-gateway-validation.png)

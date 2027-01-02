@@ -1,0 +1,12 @@
+[Unit]
+Description=Permit IPv4 traffic within the hybrid lab libvirt bridge
+After=docker.service libvirtd.service virtnetworkd.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/hybrid-lab-libvirt-bridge
+
+[Install]
+WantedBy=docker.service
