@@ -53,7 +53,7 @@ On the restart, the gateway's HTTPS mirror needed to be restarted and the host's
 
 ### Storage gate
 
-The libvirt filesystem reported **162.41 GiB free** before the trial restart. With the running trial's image caches populated, the five Talos QCOW2 disks allocated about **9.5 GiB** in total, and the gateway allocated another **1.5 GiB**. At that point the filesystem had about **156 GiB free**. The trial qualifies startup on the smaller layout. The separate permanent OpenTofu deployment and workload growth still require their capacity checks.
+During this earlier five-node trial phase, before the permanent cutover, the libvirt filesystem reported **162.41 GiB free** before the trial restart. With the running trial's image caches populated, the five Talos QCOW2 disks allocated about **9.5 GiB** in total, and the gateway allocated another **1.5 GiB**. At that point the filesystem had about **156 GiB free**. The screenshot below records a later trial-phase reading of about **154 GiB free**. These trial measurements precede the permanent preflight and post-acceptance readings in [linux-cutover.md](linux-cutover.md). The trial qualifies startup on the smaller layout. The separate permanent OpenTofu deployment and workload growth still require their capacity checks.
 
 ![Fedora terminal showing a fresh libvirt filesystem reading of about 154 GiB free and the 160 GiB target](../../evidence/phase-04-storage-capacity.png)
 

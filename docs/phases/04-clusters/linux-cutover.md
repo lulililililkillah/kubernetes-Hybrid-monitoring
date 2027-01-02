@@ -1,6 +1,6 @@
 # Permanent Linux cutover
 
-The maintenance run started on **2027-01-02 UTC**. The controller measured **161.13 GiB free** on the filesystem backing the `images` libvirt pool before apply. An updated OpenTofu plan showed 17 creates, zero changes and zero destroys, with the same reserved node addresses as the reviewed plan. The existing private SSH route returned `ok` from the AWS k3s API before any outage.
+The maintenance run started on **2027-01-02 UTC**. Immediately before the permanent apply, the controller measured **161.13 GiB free** on the filesystem backing the `images` libvirt pool. This is the preflight baseline for the permanent disks, separate from the earlier trial readings in [private-bridge.md](private-bridge.md#storage-gate). An updated OpenTofu plan showed 17 creates, zero changes and zero destroys, with the same reserved node addresses as the reviewed plan. The existing private SSH route returned `ok` from the AWS k3s API before any outage.
 
 ![Visible Fedora terminal showing storage, the reviewed plan, permanent addresses and private AWS readiness](../../evidence/phase-04-linux-cutover-preflight.png)
 
@@ -16,7 +16,7 @@ The maintenance run started on **2027-01-02 UTC**. The controller measured **161
 
 ## Gateway setup
 
-The gateway uses the same network interface names as the trial. Its router config retains the existing Linux WireGuard identity and topology. Chrony serves the private subnet from `10.10.0.1` because upstream NTP packets timed out from the Talos guests during the trial. The gateway firewall allows private-subnet requests to Chrony and the temporary HTTPS bootstrap cache. The optional Ansible inventory flags for those listeners are `lab_lan_serve_ntp` and `lab_lan_serve_image_cache`.
+The gateway uses the same network interface names as the trial. Its router config retains the existing Linux WireGuard identity and topology. Chrony serves the private subnet from `10.10.0.1` because upstream NTP packets timed out from the Talos guests during the trial. During cutover, the gateway firewall allowed private-subnet requests to Chrony (`lab_lan_serve_ntp: true`, UDP 123) and the temporary HTTPS bootstrap cache (`lab_lan_serve_image_cache: true`, TCP 12000). Both optional Ansible inventory flags default to `false` when omitted and are shown in [inventory.example.yml](../../../automation/network/inventory.example.yml). The final steady-state inventory keeps `lab_lan_serve_ntp: true` and sets `lab_lan_serve_image_cache: false`: after acceptance the cache service was disabled and its TCP 12000 allowance was removed, while the Chrony listener remains required.
 
 The transferred, digest-checked image cache uses the Talos CLI as its registry listener. Its first start failed because the default gateway VM CPU did not expose AMD64 v2. The gateway definition now uses host CPU passthrough, matching the Talos VM definitions. It also enables ACPI because Ubuntu halted cleanly without powering off on the original definition. Both fixes were reviewed as one in-place update to the gateway domain. The old gateway temporarily carried WireGuard over its uplink during this update.
 
@@ -42,7 +42,7 @@ All five nodes accepted the steady-state Talos configuration without a reboot. I
 
 ![Libvirt console showing the first permanent control plane running with a healthy kubelet and holding the API VIP](../../evidence/phase-04-linux-permanent-talos-ready.png)
 
-The six permanent disks allocated **10.72 GiB** in total at acceptance. The shared filesystem had **148.38 GiB free** after the install and probe. The 160 GiB target applied to the pre-build reading. The post-apply OpenTofu plan reported no changes, and the Fedora bridge rule service was active.
+The six permanent disks allocated **10.72 GiB** in total at acceptance. Immediately after the install and probe, the shared filesystem had **148.38 GiB free**, down from the **161.13 GiB** preflight reading above (a **12.75 GiB** difference across the permanent build). The earlier trial-phase readings of **162.41 GiB** and about **156 GiB** in [private-bridge.md](private-bridge.md#storage-gate) precede this cutover. The 160 GiB target applied to the pre-build reading. The post-apply OpenTofu plan reported no changes, and the Fedora bridge rule service was active.
 
 ![Visible Fedora terminal showing thin disk allocation, free space, the active bridge and the saved no-change plan result](../../evidence/phase-04-linux-permanent-storage.png)
 
