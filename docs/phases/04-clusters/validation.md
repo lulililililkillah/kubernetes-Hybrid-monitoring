@@ -1,6 +1,6 @@
 # Phase 03–04 validation
 
-Local checks resumed on **2027-01-01 UTC** from commit `5ce9919`, which added the Active Directory and cluster automation.
+Local checks resumed on **2027-01-01 UTC** from commit `5ce9919`, which added the Active Directory and cluster automation. The permanent Linux/AWS validation and repository checks were completed on **2027-01-02 UTC** at commit `c6520bb`.
 
 ## Linux KVM
 
@@ -52,7 +52,7 @@ The first smoke client resolved the Service through the search path but BusyBox 
 
 ## Repository checks
 
-- `bash tests/validate.sh` passed all eight Python tests, Ansible and Bash syntax checks, and OpenTofu formatting and validation for both provider roots.
+- Reproduced at commit `c6520bb` on 2027-01-02: `bash tests/validate.sh` passed all eight Python tests, Ansible and Bash syntax checks, and OpenTofu formatting and validation for both provider roots.
 - The [base commit's infrastructure CI run](https://github.com/lulililililkillah/kubernetes-Hybrid-monitoring/actions/runs/53190766239) passed Windows PowerShell 5.1 parsing and the Linux WireGuard namespace test.
 - Talosctl 1.13.14 accepted the rendered configurations for three control planes and two workers with strict metal-mode validation.
 - The retained Talos 1.13.14 installer volume matched the [SHA-256 recorded in Phase 02](../02-infrastructure-as-code/validation.md#media-used-for-validation).
