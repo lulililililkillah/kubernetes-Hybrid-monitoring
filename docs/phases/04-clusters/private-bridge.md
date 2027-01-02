@@ -38,7 +38,7 @@ The pinned OCI images were downloaded once and served by a TLS-enabled cache on 
 
 ![Fedora terminal showing the recorded blob sizes, a fresh SHA-256 check, and the mirror's current HTTPS headers](../../evidence/phase-04-talos-cache-repair.png)
 
-The external NTP queries from Talos timed out. The disposable gateway synchronized Chrony with an upstream server and served NTP on `10.10.0.1` for the trial subnet. The five disks still held only QCOW2 metadata, so the trial guests were reset and the strictly validated configs in `capacity-timed/` were applied. The first control plane booted from disk and etcd was bootstrapped once. The issued kubeconfig returned `ok` from `/readyz` on the VIP. Gateway API 1.6.3 was applied.
+The external NTP queries from Talos timed out. The disposable gateway synchronized Chrony with an upstream server and served NTP on `10.10.0.1` for the trial subnet. This local gateway time source was retained for the permanent cluster as an accepted dependency recorded in the [network architecture](../../00-architecture/network.md). The five disks still held only QCOW2 metadata, so the trial guests were reset and the strictly validated configs in `capacity-timed/` were applied. The first control plane booted from disk and etcd was bootstrapped once. The issued kubeconfig returned `ok` from `/readyz` on the VIP. Gateway API 1.6.3 was applied.
 
 On the restart, the gateway's HTTPS mirror needed to be restarted and the host's runtime bridge exception needed to be restored. The earlier Cilium release was left in `pending-install` without a healthy CNI. With the mirror reachable again, the incomplete trial release was removed and the pinned Cilium 1.20.6 chart was reapplied in multi-node mode.
 

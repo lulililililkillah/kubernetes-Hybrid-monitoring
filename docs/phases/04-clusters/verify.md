@@ -26,6 +26,8 @@ bash automation/cluster-checks/verify-linux.sh "$config" "$context" \
   hybrid-lab-worker1 hybrid-lab-worker2
 ```
 
+The permanent Talos nodes use Chrony on the gateway at `10.10.0.1` as their NTP source. Keep a protected copy of the private gateway inventory with `lab_lan_serve_ntp: true` so the firewall allows private-subnet UDP 123 to Chrony. If the gateway VM is down or rebuilt without that listener, the Linux guests lose time synchronization until it is restored; the gateway synchronizes from its own upstream independently of the WireGuard tunnel.
+
 ## AWS hub
 
 On the **Ubuntu hub**, connected over its private SSH path as the **hub operator**, run:
