@@ -26,7 +26,14 @@ bash automation/cluster-checks/verify-linux.sh "$config" "$context" \
   hybrid-lab-worker1 hybrid-lab-worker2
 ```
 
-The permanent Talos nodes use Chrony on the gateway at `10.10.0.1` as their NTP source. Keep a protected copy of the private gateway inventory with `lab_lan_serve_ntp: true` so the firewall allows private-subnet UDP 123 to Chrony. If the gateway VM is down or rebuilt without that listener, the Linux guests lose time synchronization until it is restored; the gateway synchronizes from its own upstream independently of the WireGuard tunnel.
+The permanent Talos nodes use Chrony on the gateway at `10.10.0.1` as their NTP source. Keep a protected copy of the private gateway inventory with `lab_lan_serve_ntp: true` so the firewall allows private-subnet UDP 123 to Chrony. The gateway synchronizes from its own upstream independently of the WireGuard tunnel. While the gateway is unavailable, the Talos nodes cannot refresh their time from NTP.
+
+After replacing the gateway, install Chrony and restore its known-good upstream configuration. Add `allow 10.10.0.0/24` to a file under `/etc/chrony/conf.d/` and restart `chrony`. Apply the router playbook with `lab_lan_serve_ntp: true` and verify UDP 123 is allowed on the private LAN. On the gateway, run `chronyc waitsync 12`. On a permanent Talos node, use the pinned client configuration to verify the `TimeStatus` resource reports `SYNCED=true`:
+
+```bash
+talosctl --talosconfig "$lab/talos-machines/talosconfig" \
+  --endpoints 10.10.0.11 --nodes 10.10.0.11 get timestatus
+```
 
 ## AWS hub
 
