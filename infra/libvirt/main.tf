@@ -120,7 +120,7 @@ resource "libvirt_domain" "gateway" {
   memory_unit = "MiB"
   vcpu        = 2
   running     = true
-  autostart   = true
+  autostart   = var.guest_autostart
   cpu         = { mode = "host-passthrough" }
   features    = { acpi = true }
 
@@ -190,7 +190,7 @@ resource "libvirt_domain" "talos" {
   memory      = each.value.ram_mib
   memory_unit = "MiB"
   running     = false
-  autostart   = true
+  autostart   = var.guest_autostart
   cpu         = { mode = "host-passthrough" }
   features    = { acpi = true, apic = {} }
 
