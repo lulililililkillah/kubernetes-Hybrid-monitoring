@@ -6,7 +6,7 @@ The checks began on **2027-01-01 UTC** and continued on January 2. The original 
 
 Two disposable Ubuntu 24.04 guests used `10.10.0.1` and `10.10.0.11` on `hybrid-talos-verify-lan`. SSH to their second NICs provided a separate management path. ICMP and DNS from the Fedora controller reached the guests. ICMP between the guests lost both packets in each direction, and a DNS query to `10.10.0.1` timed out even though the controller received the correct answer. A packet capture on both private taps showed each echo request on the source tap alone. Both bridge ports were forwarding at layer 2.
 
-![Live terminal capture with the failing guest-to-guest probes and source-only packet capture](../../evidence/phase-04-bridge-baseline.png)
+![Fedora terminal showing the recorded failing guest-to-guest probes and source-only packet capture](../../evidence/phase-04-bridge-baseline.png)
 
 Host inspection found bridge IPv4 netfilter enabled. Libvirt and firewalld allowed same-bridge traffic, but Docker's iptables-nft `FORWARD` chain had a DROP policy and its `DOCKER-USER` rules covered `virbr0` alone. The test added a runtime IPv4 exception using the supported Docker user chain. It matches packets bridged within `virbr1` whose source and destination are both in `10.10.0.0/24`. [Docker with iptables](https://docs.docker.com/engine/network/firewall-iptables/)
 
@@ -24,7 +24,9 @@ Remove this exact runtime exception with `sudo iptables -w 5 -D DOCKER-USER "${r
 
 After the rule was inserted, both directions returned two replies, the DNS query returned `10.10.0.1`, and the capture showed the echo requests crossing both taps. A separate diskless boot from the checksum-verified Talos 1.13.14 ISO received `10.10.0.12` by DHCP. Its maintenance API replied and the Ubuntu guest received three ICMP replies from it. The diskless boot had no internet route until a machine configuration supplied one.
 
-![Live terminal capture of the passing probes and packets crossing both taps](../../evidence/phase-04-bridge-fixed.png)
+![Fedora terminal showing the recorded passing probes and packets crossing both taps](../../evidence/phase-04-bridge-fixed.png)
+
+The terminal images above display the saved probe logs and packets read directly from the original captures. Reuse those recordings for before-and-after evidence so the forwarding rule can stay in place on the running trial.
 
 ![Direct libvirt console showing Talos maintenance on the isolated network](../../evidence/phase-04-talos-private.png)
 
@@ -34,7 +36,7 @@ The initial host check showed about 72 GiB free. The persistent libvirt pools sh
 
 The pinned OCI images were downloaded once and served by a TLS-enabled cache on the test gateway. Each trial machine trusts the cache CA. The first installer retries failed on one blob whose actual size was 8,617,984 bytes while its manifest expected 106,343,289 bytes. A SHA-256 scan of the flat cache found that one mismatch. The layer was fetched again from GHCR with Skopeo, checked against its pinned SHA-256, and replaced atomically on the gateway. [Talos image-cache mirror](https://docs.siderolabs.com/talos/v1.13/configure-your-talos-cluster/images-container-runtime/image-cache-registry-mirror)
 
-![Controller terminal showing the installer cache repair and matching live digest](../../evidence/phase-04-talos-cache-repair.png)
+![Fedora terminal showing the recorded blob sizes, a fresh SHA-256 check, and the mirror's current HTTPS headers](../../evidence/phase-04-talos-cache-repair.png)
 
 The external NTP queries from Talos timed out. The disposable gateway synchronized Chrony with an upstream server and served NTP on `10.10.0.1` for the trial subnet. The five disks still held only QCOW2 metadata, so the trial guests were reset and the strictly validated configs in `capacity-timed/` were applied. The first control plane booted from disk and etcd was bootstrapped once. The issued kubeconfig returned `ok` from `/readyz` on the VIP. Gateway API 1.6.3 was applied.
 
@@ -53,13 +55,13 @@ On the restart, the gateway's HTTPS mirror needed to be restarted and the host's
 
 The libvirt filesystem reported **162.41 GiB free** before the trial restart. With the running trial's image caches populated, the five Talos QCOW2 disks allocated about **9.5 GiB** in total, and the gateway allocated another **1.5 GiB**. At that point the filesystem had about **156 GiB free**. The trial qualifies startup on the smaller layout. The separate permanent OpenTofu deployment and workload growth still require their capacity checks.
 
-![Direct controller terminal capture of the libvirt filesystem capacity](../../evidence/phase-04-storage-capacity.png)
+![Fedora terminal showing a fresh libvirt filesystem reading of about 154 GiB free and the 160 GiB target](../../evidence/phase-04-storage-capacity.png)
 
 ### Permanent OpenTofu plan
 
 The retained Ubuntu cloud QCOW2 and Talos ISO matched the Phase 02 checksums. OpenTofu 1.13.14 produced a create-only plan with 17 additions. It includes one Ubuntu gateway and the five Talos guests at the design addresses `10.10.0.11–13` and `10.10.0.21–22`. The reviewed plan and local inputs are in `lab.local/linux-permanent/`.
 
-![Direct controller terminal capture of the create-only plan, planned Talos addresses, and current filesystem capacity](../../evidence/phase-04-permanent-linux-plan.png)
+![Fedora terminal showing the saved create-only plan, planned Talos addresses, and a fresh filesystem capacity check](../../evidence/phase-04-permanent-linux-plan.png)
 
 The permanent network and the running trial use the same `10.10.0.0/24` prefix and gateway address. For the cutover, retain a tested hub management path while taking the trial LAN out of service. Verify the new gateway's management identity, install the bridge rule for the new libvirt bridge, and carry over or re-enroll the Linux WireGuard peer. Verify private hub SSH from that gateway before retiring the existing jump path. Apply the permanent cluster plan after confirming the storage gate and isolated LAN address ownership.
 

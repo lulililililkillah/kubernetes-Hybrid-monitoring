@@ -18,6 +18,8 @@ Review [Phase 01 routing](../01-wireguard-network/verify.md), [Phase 02 infrastr
 
 Each cluster must expose a private, healthy API, have the planned Ready nodes, and pass service DNS and HTTP checks. The Windows worker must schedule a matching Windows image and reach Kubernetes services. The Linux cluster must run Cilium and Hubble. The hub must use embedded etcd. Record client and server versions, actual node count, evidence and any deferred checks. Commit configurations and sanitized evidence. Keep generated machine configs, kubeconfigs, join tokens and snapshot contents in protected storage.
 
+Run repeatable checks in a visible terminal on the controller. Capture the terminal window with its title bar, the check output, and the final result. Use the original logs or packet files for one-time transitions and label that output as recorded in both the terminal and the caption. Inspect each image at full size for readability and credentials before committing it.
+
 See the [validation record](validation.md) for the observed results, VM console captures, and remaining acceptance checks.
 
 See the [private bridge and capacity follow-up](private-bridge.md) for the Fedora forwarding fix, live packet evidence, and five-node trial.

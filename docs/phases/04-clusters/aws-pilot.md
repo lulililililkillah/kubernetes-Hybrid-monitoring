@@ -8,7 +8,7 @@ The reviewed OpenTofu plan created one hub, one imported RSA key, and one public
 
 The AWS API reported the hub running. Public ingress contained UDP 51820 and temporary TCP 22 limited to the operator's current IPv4 address. The capture omits IP addresses and credentials.
 
-![Direct controller terminal capture of the running instance, bundle quote and temporary ingress](../../evidence/phase-04-aws-pilot-boot.png)
+![Fedora terminal showing the current instance and bundle alongside the recorded temporary bootstrap ingress](../../evidence/phase-04-aws-pilot-boot.png)
 
 The AWS API initially returned an empty SSH host-key list. The temporary rule added the `lightsail-connect` alias for browser verification. After AWS published the host keys, the controller pinned them and successfully authenticated with strict SSH checking. [Lightsail firewall rules](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-editing-firewall-rules.html)
 
@@ -20,6 +20,8 @@ The AWS API initially returned an empty SSH host-key list. The temporary rule ad
 - The initial Lightsail cloud-init run reported a script-stage error. The hub playbook applied the explicit SSH restrictions and verified that root, password and keyboard-interactive SSH logins are disabled. Private operator SSH and the k3s readiness endpoint both passed afterward.
 
 ![Live controller terminal showing the WireGuard path, sole public UDP port, and k3s acceptance](../../evidence/phase-04-aws-pilot-acceptance.png)
+
+The captured rerun received one of two 1380-byte replies from the hub and both replies from the Linux gateway. Private SSH and the k3s smoke test passed in the same run.
 
 ## Local handoff
 
