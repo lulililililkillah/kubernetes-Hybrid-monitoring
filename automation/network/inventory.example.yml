@@ -12,6 +12,10 @@ all:
           lab_site: linux
           lab_lan_interface: lablan0
           lab_wan_interface: labwan0
+          # Optional private-subnet listeners; both default to false when omitted.
+          # Steady state serves NTP from the gateway and disables the image cache.
+          lab_lan_serve_ntp: true
+          lab_lan_serve_image_cache: false
         windows-gateway:
           ansible_host: 192.0.2.3
           ansible_user: labadmin

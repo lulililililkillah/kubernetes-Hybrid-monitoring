@@ -1,6 +1,6 @@
 # Phase 03–04 validation
 
-Local checks resumed on **2027-01-01 UTC** from commit `5ce9919`, which added the Active Directory and cluster automation.
+Local checks resumed on **2027-01-01 UTC** from commit `5ce9919`, which added the Active Directory and cluster automation. The permanent Linux/AWS validation and repository checks were completed on **2027-01-02 UTC** at commit `c6520bb`.
 
 ## Linux KVM
 
