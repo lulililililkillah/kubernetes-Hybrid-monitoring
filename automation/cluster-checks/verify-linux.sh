@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-if (( $# != 2 )); then
-    printf '%s\n' 'Usage: verify-linux.sh KUBECONFIG CONTEXT' >&2
+if (( $# != 2 && $# != 4 )); then
+    printf '%s\n' 'Usage: verify-linux.sh KUBECONFIG CONTEXT [SERVER_NODE CLIENT_NODE]' >&2
+    exit 2
+fi
+if (( $# == 4 )) && [[ -z $3 || -z $4 || $3 == "$4" ]]; then
+    printf '%s\n' 'Supply two distinct node names for the cross-node probe.' >&2
     exit 2
 fi
 
@@ -42,6 +46,13 @@ cleanup() {
 }
 trap cleanup EXIT
 "${kubectl_lab[@]}" -n "$namespace" apply -f automation/cluster-checks/service.yml
+if (( $# == 4 )); then
+    server_patch=$(jq -nc --arg node "$3" \
+        '{spec:{template:{spec:{nodeSelector:{"kubernetes.io/hostname":$node}}}}}')
+    "${kubectl_lab[@]}" -n "$namespace" patch deployment smoke-server --patch "$server_patch"
+    client_overrides=$(jq -c --arg node "$4" '.spec.nodeSelector["kubernetes.io/hostname"] = $node' \
+        <<< "$client_overrides")
+fi
 "${kubectl_lab[@]}" -n "$namespace" rollout status deployment/smoke-server --timeout=5m
 "${kubectl_lab[@]}" -n "$namespace" run smoke-client --image "$client_image" --restart=Never \
     --override-type=strategic --overrides="$client_overrides" \
@@ -52,4 +63,8 @@ if ! "${kubectl_lab[@]}" -n "$namespace" wait --for=jsonpath='{.status.phase}'=S
     exit 1
 fi
 "${kubectl_lab[@]}" -n "$namespace" logs smoke-client
+if (( $# == 4 )); then
+    "${kubectl_lab[@]}" -n "$namespace" get pods \
+        -o custom-columns=NAME:.metadata.name,NODE:.spec.nodeName,PHASE:.status.phase
+fi
 printf '%s\n' 'PASS: API, node readiness, CoreDNS service lookup and ClusterIP HTTP.'

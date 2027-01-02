@@ -20,6 +20,10 @@ Each cluster must expose a private, healthy API, have the planned Ready nodes, a
 
 See the [validation record](validation.md) for the observed results, VM console captures, and remaining acceptance checks.
 
+See the [private bridge and capacity follow-up](private-bridge.md) for the Fedora forwarding fix, live packet evidence, and five-node trial.
+
+See the [AWS pilot record](aws-pilot.md) for the approved bundle, provisioning evidence, and private-access handoff.
+
 ## Rollback
 
 For a disposable cluster, stop and remove only the disposable workload and VMs after preserving validation evidence. For a permanent deployment, retain volumes and recover from the previous bootstrap configuration or an approved backup. Cluster-wide reset or deleting etcd data requires a recorded recovery plan and agreement by both leads. Phase 11 covers state restore.

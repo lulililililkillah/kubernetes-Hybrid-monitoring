@@ -1,5 +1,7 @@
 # Verify Phase 01
 
+The Linux gateway and Lightsail hub passed private SSH, bidirectional overlay MTU checks, and the Linux-to-hub DNS query. See the [AWS pilot record](../04-clusters/aws-pilot.md) for the live two-peer results. Run the full checks below after the Windows peer is enrolled.
+
 Run the controller from the repository root. On the **physical Linux host**, use the **Linux lead's normal account** after restoring private hub connectivity and updating the SSH inventory. The Windows lead runs the same playbook from the **Ubuntu gateway console** with that gateway's local inventory as described in the [Windows tasks](tasks-B.md).
 
 ```bash

@@ -60,7 +60,7 @@ The first smoke client resolved the Service through the search path but BusyBox 
 
 | Scope | Status |
 |---|---|
-| Permanent Linux cluster | **PENDING.** The host had 75 GiB free in the libvirt image filesystem against the documented 160 GiB target. The lab bridge forwarding issue, three-member etcd, API VIP, and cross-node traffic still require the [full Linux acceptance checks](verify.md#linux-kvm-controller). |
+| Permanent Linux cluster | **PENDING.** The [private-bridge trial](private-bridge.md) passed with five Ready nodes, three voting etcd members, and cross-worker service traffic. The permanent OpenTofu deployment remains separate. |
 | Phase 03 AD DS and PKI | **UNVERIFIED.** Run the [DC01 and hub checks](../03-active-directory-and-pki/verify.md) on the Windows Server 2025 guest and the AWS hub. |
 | Windows-site kubeadm with Calico | **UNVERIFIED.** Verify Windows scheduling, DNS and service connectivity on the [mixed-OS cluster](verify.md#mixed-windows-and-linux-kubeadm-cluster). |
-| AWS hub k3s | **UNVERIFIED.** The [hub acceptance checks](verify.md#aws-hub) require a live Lightsail instance and private WireGuard access. |
+| AWS hub k3s | **PASS for the pilot.** The [Lightsail pilot](aws-pilot.md) passed private Linux WireGuard access, API readiness, embedded etcd snapshot listing, service DNS and ClusterIP HTTP. Windows peer enrollment remains open. |

@@ -39,7 +39,7 @@ The reference sketch predates the VMware Workstation Pro decision. The [current 
 | 01 | [WireGuard network](phases/01-wireguard-network/README.md) | Ready for joint integration |
 | 02 | [Infrastructure as code](phases/02-infrastructure-as-code/README.md) | Ready for joint review |
 | 03 | [Active Directory and PKI](phases/03-active-directory-and-pki/README.md) | Automation and runbook drafted. Live DC01 and hub checks pending |
-| 04 | [Three Kubernetes clusters](phases/04-clusters/README.md) | [Single-node Linux validation passed](phases/04-clusters/validation.md). Full Linux, VMware, and AWS acceptance pending |
+| 04 | [Three Kubernetes clusters](phases/04-clusters/README.md) | [Five-node private Linux trial passed](phases/04-clusters/private-bridge.md). [AWS k3s pilot passed](phases/04-clusters/aws-pilot.md). Permanent Linux provisioning and VMware acceptance pending |
 | 05 | GitOps and secrets | Planned |
 | 06 | Identity and RBAC | Planned |
 | 07 | Observability | Planned |

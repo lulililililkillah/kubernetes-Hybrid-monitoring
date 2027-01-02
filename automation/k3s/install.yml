@@ -13,6 +13,19 @@
           - "'wg0' in ansible_facts.interfaces"
           - ansible_facts.wg0.ipv4.address == '10.200.0.1'
 
+    - name: Require key-only SSH for the hub operator
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/00-hybrid-lab.conf
+        content: |
+          PermitRootLogin no
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+        owner: root
+        group: root
+        mode: '0644'
+        validate: /usr/sbin/sshd -t -f %s
+      notify: Reload hub SSH
+
     - name: Create k3s and local installer directories
       ansible.builtin.file:
         path: "{{ item }}"
@@ -69,6 +82,11 @@
       delay: 5
       until: lab_k3s_ready.rc == 0
   handlers:
+    - name: Reload hub SSH
+      ansible.builtin.systemd_service:
+        name: ssh
+        state: reloaded
+
     - name: Restart k3s
       ansible.builtin.systemd_service:
         name: k3s.service

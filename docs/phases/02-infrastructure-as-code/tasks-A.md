@@ -76,7 +76,7 @@ Keep private SSH keys in the operator's protected SSH directory. Keep `lab.local
    aws lightsail get-bundles --region "$HYBRID_LAB_REGION" --query 'bundles[?isActive]'
    ```
 
-3. Enter the region, zone, selected IDs, single public operator `/32`, and a Lightsail-compatible OpenSSH RSA public key. Review the plan. Expect the hub, its imported public key, and public ingress rules for UDP 51820 plus temporary operator-scoped TCP 22.
+3. Enter the region, zone, selected IDs, single public operator `/32`, and a Lightsail-compatible OpenSSH RSA public key. Review the plan. Expect the `hybrid-lab-hub` instance, the imported `hybrid-lab-hub-ssh` key pair, and public ingress rules for UDP 51820 plus temporary operator-scoped TCP 22. Lightsail requires distinct names for the instance and the key pair.
 
    ```bash
    tofu -chdir=infra/aws init -input=false
