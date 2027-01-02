@@ -14,14 +14,27 @@ The AWS API initially returned an empty SSH host-key list. The temporary rule ad
 
 ## Live Linux-side acceptance
 
-- The Linux gateway and hub passed 1380-byte IPv4 probes in both directions during the initial pilot checks. A later captured rerun during the same acceptance session received only one of two replies from the hub (50% loss) and both replies from the Linux gateway; that run was not treated as a clean network pass. Each router resolved its local lab records, and the Linux peer resolved the hub record over WireGuard. The Windows peer was outside this run.
+- The Linux gateway and hub passed 1380-byte IPv4 probes in both directions during the initial pilot checks. The captured rerun below had one missing reply on the gateway-to-hub probe. Each router resolved its local lab records, and the Linux peer resolved the hub record over WireGuard. The Windows peer was outside this run.
 - Private SSH worked via the Linux gateway. The provider planned to replace its port resource when removing SSH, so the live change used Lightsail's atomic port update with only UDP 51820. Both bootstrap SSH sources were removed. Private SSH was tested again, and a refresh-only apply followed by a normal OpenTofu plan reported no changes. [Lightsail port update](https://docs.aws.amazon.com/cli/latest/reference/lightsail/put-instance-public-ports.html)
 - The pinned k3s `v1.36.8+k3s1` server had one Ready control-plane/etcd node at `10.200.0.1`. The embedded etcd snapshot list was reachable, and the API, CoreDNS service query, and ClusterIP HTTP probe passed over a localhost-only SSH forward through the private connection.
 - The initial Lightsail cloud-init run reported a script-stage error. The hub playbook applied the explicit SSH restrictions and verified that root, password and keyboard-interactive SSH logins are disabled. Private operator SSH and the k3s readiness endpoint both passed afterward.
 
 ![Live controller terminal showing the WireGuard path, the 1-of-2 hub probe from the captured rerun, sole public UDP port, and k3s acceptance](../../evidence/phase-04-aws-pilot-acceptance.png)
 
-The captured rerun received one of two 1380-byte replies from the hub and both replies from the Linux gateway. Private SSH and the k3s smoke test passed in the same run. After the permanent Linux gateway cutover, three repeated three-packet 1380-byte probes in each direction returned 3/3 replies with 0% loss ([clean probe record](../../evidence/phase-04-wireguard-clean-probe.txt)); the [permanent-gateway acceptance](linux-cutover.md#gateway-setup) also shows 0% loss in both directions. The transient pilot loss was not reproduced on the permanent path.
+The captured rerun received one of two 1380-byte replies on the gateway-to-hub probe and both replies on the hub-to-gateway probe. The cause of the missed reply is unknown. Private SSH and the k3s smoke test passed in the same run. After the permanent Linux gateway cutover, three repeated three-packet 1380-byte probes in each direction returned 3/3 replies with 0% loss ([clean probe record](../../evidence/phase-04-wireguard-clean-probe.txt)); the [permanent-gateway acceptance](linux-cutover.md#gateway-setup) also shows 0% loss in both directions. The permanent-path reruns recorded no loss.
+
+To repeat the permanent-path check, run three rounds from the controller using the pinned SSH configuration:
+
+```bash
+for round in 1 2 3; do
+  ssh -F lab.local/aws-pilot/ssh-config hybrid-lab-linux \
+    'ping -4 -I wg0 -M do -s 1352 -c 3 -W 2 10.200.0.1'
+  ssh -F lab.local/aws-pilot/ssh-config hybrid-lab-hub \
+    'ping -4 -I wg0 -M do -s 1352 -c 3 -W 2 10.200.0.2'
+done
+```
+
+Check each summary for all three replies and zero loss.
 
 ## Local handoff
 
