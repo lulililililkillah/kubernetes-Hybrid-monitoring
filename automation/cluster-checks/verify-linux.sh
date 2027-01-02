@@ -41,8 +41,48 @@ JSON
 printf '\n'
 "${kubectl_lab[@]}" wait --for=condition=Ready node --all --timeout=5m
 "${kubectl_lab[@]}" create namespace "$namespace"
+cleanup_namespace() {
+    local output found
+    if ! output=$("${kubectl_lab[@]}" delete namespace "$namespace" \
+        --ignore-not-found --wait=true --timeout=2m 2>&1); then
+        printf 'FAIL: could not delete namespace %s: %s\n' "$namespace" "$output" >&2
+        return 1
+    fi
+    if ! found=$("${kubectl_lab[@]}" get namespace "$namespace" \
+        --ignore-not-found -o name 2>&1); then
+        printf 'FAIL: could not verify deletion of namespace %s: %s\n' "$namespace" "$found" >&2
+        return 1
+    fi
+    if [[ -n "$found" ]]; then
+        if ! "${kubectl_lab[@]}" wait --for=delete "namespace/$namespace" --timeout=2m >/dev/null 2>&1; then
+            printf 'FAIL: namespace %s was not deleted within the timeout.\n' "$namespace" >&2
+            return 1
+        fi
+        if ! found=$("${kubectl_lab[@]}" get namespace "$namespace" \
+            --ignore-not-found -o name 2>&1); then
+            printf 'FAIL: could not verify deletion of namespace %s: %s\n' "$namespace" "$found" >&2
+            return 1
+        fi
+        if [[ -n "$found" ]]; then
+            printf 'FAIL: namespace %s still exists after deletion.\n' "$namespace" >&2
+            return 1
+        fi
+    fi
+    return 0
+}
 cleanup() {
-    "${kubectl_lab[@]}" delete namespace "$namespace" --wait=false
+    local status=$?
+    trap - EXIT
+    set +e
+    if ! cleanup_namespace; then
+        if (( status == 0 )); then
+            status=1
+        fi
+    fi
+    if (( status == 0 )); then
+        printf '%s\n' 'PASS: API, node readiness, CoreDNS service lookup, ClusterIP HTTP and temporary namespace cleanup.'
+    fi
+    exit "$status"
 }
 trap cleanup EXIT
 "${kubectl_lab[@]}" -n "$namespace" apply -f automation/cluster-checks/service.yml
@@ -67,4 +107,3 @@ if (( $# == 4 )); then
     "${kubectl_lab[@]}" -n "$namespace" get pods \
         -o custom-columns=NAME:.metadata.name,NODE:.spec.nodeName,PHASE:.status.phase
 fi
-printf '%s\n' 'PASS: API, node readiness, CoreDNS service lookup and ClusterIP HTTP.'
