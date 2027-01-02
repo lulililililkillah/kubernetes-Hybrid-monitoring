@@ -4,6 +4,7 @@
   vars:
     lab_k3s_version: v1.36.8+k3s1
     lab_k3s_release: "https://github.com/k3s-io/k3s/releases/download/{{ lab_k3s_version | urlencode }}"
+    lab_k3s_installer_sha256: 46177d4c99440b4c0311b67233823a8e8a2fc09693f6c89af1a7161e152fbfad
   tasks:
     - name: Require the dedicated AMD64 hub
       ansible.builtin.assert:
@@ -53,6 +54,7 @@
     - name: Download the installer from the same release tag
       ansible.builtin.get_url:
         url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ lab_k3s_version | urlencode }}/install.sh"
+        checksum: "sha256:{{ lab_k3s_installer_sha256 }}"
         dest: /usr/local/libexec/hybrid-lab-install-k3s.sh
         mode: "0700"
 

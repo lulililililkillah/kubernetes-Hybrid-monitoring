@@ -70,7 +70,7 @@ Expect the maintenance API to answer on its assigned address. Confirm that the T
    bash automation/cluster-checks/verify-linux.sh lab.local/talos-kubeconfig "$context"
    ```
 
-   For a disposable cluster rendered with `render.py --single-node`, also pass `--single-node` to `install-cilium.sh`. Cilium's default two operator replicas require two distinct nodes.
+   For a disposable cluster rendered with `render.py --single-node`, also pass `--single-node` to `install-cilium.sh`. Cilium's default two operator replicas require two distinct nodes. The installer downloads the Gateway API manifest and Cilium chart to a temporary directory and verifies both SHA-256 checksums before applying them.
 
 [Sidero libvirt installation](https://docs.siderolabs.com/talos/v1.13/platform-specific-installations/virtualized-platforms/vagrant-libvirt) · [Cilium values for Talos](https://docs.cilium.io/en/stable/installation/k8s-install-talos-linux/) · [Gateway API release](https://github.com/kubernetes-sigs/gateway-api/releases/tag/v1.6.3)
 
@@ -93,4 +93,4 @@ all:
 ansible-playbook -i lab.local/k3s-inventory.yml automation/k3s/install.yml
 ```
 
-The playbook verifies the pinned binary, starts a k3s server with embedded etcd, and checks the API. Run k3s commands through the private SSH alias on the hub. The public cloud firewall continues to expose only WireGuard after bootstrap SSH is removed. A location for the private application ingress is configured in the observability phase. [K3s configuration](https://docs.k3s.io/installation/configuration) · [Embedded etcd](https://docs.k3s.io/installation/ha-embedded/)
+The playbook verifies the pinned binary and installer checksum, starts a k3s server with embedded etcd, and checks the API. Run k3s commands through the private SSH alias on the hub. The public cloud firewall continues to expose only WireGuard after bootstrap SSH is removed. A location for the private application ingress is configured in the observability phase. [K3s configuration](https://docs.k3s.io/installation/configuration) · [Embedded etcd](https://docs.k3s.io/installation/ha-embedded/)

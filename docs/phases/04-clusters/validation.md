@@ -56,6 +56,10 @@ The first smoke client resolved the Service through the search path but BusyBox 
 - The [base commit's infrastructure CI run](https://github.com/lulililililkillah/kubernetes-Hybrid-monitoring/actions/runs/53190766239) passed Windows PowerShell 5.1 parsing and the Linux WireGuard namespace test.
 - Talosctl 1.13.14 accepted the rendered configurations for three control planes and two workers with strict metal-mode validation.
 - The retained Talos 1.13.14 installer volume matched the [SHA-256 recorded in Phase 02](../02-infrastructure-as-code/validation.md#media-used-for-validation).
+- On 2027-01-02 UTC, the remaining Linux installer artifacts were downloaded and verified:
+  - Gateway API v1.6.3 `standard-install.yaml`: SHA-256 `356c2b8e286a964dc20995435659ad1095386329974793af10bbfe3eff977fe5`.
+  - Cilium 1.20.6 chart archive `cilium-1.20.6.tgz`: SHA-256 `f7039072dc5b78e038aa6327deb37f6e74f9a0a659b9a2113e9616aab750d46a` (OCI manifest digest `sha256:f80f4a768cbf51123d989f9efcb3185143b8e372d5913a4c8ac70c090b414708`).
+  - k3s v1.36.8+k3s1 `install.sh`: SHA-256 `46177d4c99440b4c0311b67233823a8e8a2fc09693f6c89af1a7161e152fbfad`.
 
 ## Remaining lab checks
 
